@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTasks, createTask, getSubjects } from "../api";
+import { getTasks, createTask, getSubjects } from "../api/api";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSubjects, createSubject } from "../api";
+import { getSubjects, createSubject } from "../api/api";
 
 export default function Subjects() {
   const [subjects, setSubjects] = useState([]);

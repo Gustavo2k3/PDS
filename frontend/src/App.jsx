@@ -1,18 +1,28 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Navbar from "./components/Navbar";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Auth from "./pages/Auth";
 import Home from "./pages/Home";
 import Subjects from "./pages/Subjects";
 import Tasks from "./pages/Tasks";
 
-export default function App() {
+function App() {
+  const user = JSON.parse(localStorage.getItem("user"));
+
   return (
-    <Router>
-      <Navbar />
+    <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/subjects" element={<Subjects />} />
-        <Route path="/tasks" element={<Tasks />} />
+        {!user ? (
+          <Route path="*" element={<Auth />} />
+        ) : (
+          <>
+            <Route path="/home" element={<Home />} />
+            <Route path="/subjects" element={<Subjects />} />
+            <Route path="/tasks" element={<Tasks />} />
+            <Route path="*" element={<Home />} />
+          </>
+        )}
       </Routes>
-    </Router>
+    </BrowserRouter>
   );
 }
+
+export default App;

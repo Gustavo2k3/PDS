@@ -1,58 +1,48 @@
-const express = require('express');
-const cors = require('cors');
-const app = express();
-const PORT = 5000;
-const db = require('./db/db');
+const sqlite3 = require("sqlite3").verbose();
+const path = require("path");
 
-// Criação das tabelas ao iniciar o servidor
+const dbPath = path.resolve(__dirname, "database.sqlite");
+const db = new sqlite3.Database(dbPath, (err) => {
+  if (err) console.error("Erro ao conectar ao SQLite:", err);
+  else console.log("Banco de dados SQLite conectado!");
+});
+
+// 🔹 Criação das tabelas dentro de serialize (ordem garantida)
 db.serialize(() => {
+
   db.run("DROP TABLE IF EXISTS users");
   db.run("DROP TABLE IF EXISTS subjects");
   db.run("DROP TABLE IF EXISTS tasks");
-
+  
   db.run(`
-    CREATE TABLE users (
+    CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT,
-      email TEXT,
+      email TEXT UNIQUE,
       password TEXT
     )
   `);
 
   db.run(`
-    CREATE TABLE subjects (
+    CREATE TABLE IF NOT EXISTS subjects (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
+      name TEXT,
       description TEXT
     )
   `);
 
   db.run(`
-    CREATE TABLE tasks (
+    CREATE TABLE IF NOT EXISTS tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
+      title TEXT,
       description TEXT,
       due_date TEXT,
       subject_id INTEGER,
-      completed INTEGER DEFAULT 0,
-      FOREIGN KEY(subject_id) REFERENCES subjects(id)
+      FOREIGN KEY (subject_id) REFERENCES subjects(id)
     )
   `);
 
-  console.log("✅ Tabelas recriadas do zero!");
+  console.log("✅ Tabelas criadas/verificadas com sucesso!");
 });
 
-
-// Rotas
-const userRoutes = require('./routes/userRoutes');
-const subjectRoutes = require('./routes/subjectRoutes');
-const taskRoutes = require('./routes/taskRoutes');
-
-app.use(cors());
-app.use(express.json());
-app.use('/users', userRoutes);
-app.use('/subjects', subjectRoutes);
-app.use('/tasks', taskRoutes);
-
-// Inicia servidor
-app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));
+module.exports = db;
