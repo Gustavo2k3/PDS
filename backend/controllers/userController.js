@@ -3,7 +3,7 @@ const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
 const dbPath = path.resolve(__dirname, "../database.sqlite");
 const db = new sqlite3.Database(dbPath);
-const db = require("../server");
+//const db = require("../server");
 
 exports.registerUser = (req, res) => {
   const { name, email, password } = req.body;

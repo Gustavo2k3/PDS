@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
 import { getSubjects, getTasks } from "../api/api";
 import React from "react";
-import { useNavigate } from "react-router-dom";
 
 export default function Home() {
   const [subjects, setSubjects] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const navigate = useNavigate();
+
   const user = JSON.parse(localStorage.getItem("user"));
 
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    navigate("/");
-  };
+  
 
   useEffect(() => {
     getSubjects().then(setSubjects);
@@ -29,12 +25,7 @@ export default function Home() {
         <p className="text-gray-600 mb-4">
           Você está logado com <strong>{user?.email}</strong>
         </p>
-        <button
-          onClick={handleLogout}
-          className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-        >
-          Sair
-        </button>
+        
       </div>
 
       {/* Conteúdo principal */}
