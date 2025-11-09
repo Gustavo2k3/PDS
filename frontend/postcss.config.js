@@ -1,6 +1,8 @@
+// postcss.config.js
 export default {
   plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
+    // ESTA CHAVE É OBRIGATÓRIA PARA TAILWIND V4:
+    '@tailwindcss/postcss': {}, 
+    'autoprefixer': {},
   },
 };

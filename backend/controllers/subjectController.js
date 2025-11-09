@@ -25,3 +25,17 @@ exports.createSubject = (req, res) => {
     }
   );
 };
+
+exports.deleteSubject = (req, res) => {
+  const { id } = req.params;
+
+  db.run("DELETE FROM subjects WHERE id = ?", [id], function (err) {
+    if (err) return res.status(500).json({ error: err.message });
+
+    if (this.changes === 0)
+      return res.status(404).json({ error: "Matéria não encontrada." });
+
+    res.json({ success: true, message: "Matéria excluída com sucesso!" });
+  });
+};
+

@@ -55,3 +55,10 @@ export const loginUser = async (credentials) => {
   }
 };
 
+export async function deleteSubject(id) {
+  const res = await fetch(`${API_URL}/subjects/${id}`, { method: "DELETE" });
+  return res.json();
+}
+
+
+
