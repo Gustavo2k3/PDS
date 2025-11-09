@@ -1,75 +1,81 @@
 import { useEffect, useState } from "react";
-import { getTasks, createTask, getSubjects } from "../api/api";
+import { getTasks, getSubjects, createTask, deleteTask } from "../api/api";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [subjects, setSubjects] = useState([]);
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
-  const [subjectId, setSubjectId] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
 
-  async function loadTasks() {
-    const data = await getTasks();
-    setTasks(data);
-  }
-
-  async function loadSubjects() {
-    const data = await getSubjects();
-    setSubjects(data);
+  async function loadData() {
+    setTasks(await getTasks());
+    setSubjects(await getSubjects());
   }
 
   useEffect(() => {
-    loadTasks();
-    loadSubjects();
+    loadData();
   }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return alert("Digite o título da tarefa!");
+    if (!title.trim()) return alert("Digite o título!");
+
     await createTask({
       title,
       description,
       due_date: dueDate,
-      subject_id: subjectId || null,
+      subject_id: selectedSubject ? Number(selectedSubject) : null
     });
+
     setTitle("");
     setDescription("");
     setDueDate("");
-    setSubjectId("");
-    loadTasks();
+    setSelectedSubject("");
+
+    loadData();
+  }
+
+  async function handleDelete(id) {
+    if (!confirm("Tem certeza que deseja excluir esta tarefa?")) return;
+    await deleteTask(id);
+    loadData();
   }
 
   return (
-    <div style={{ padding: "20px" }}>
+    <div style={{ padding: 20 }}>
       <h1>📝 Tarefas</h1>
 
-      <form onSubmit={handleSubmit} style={{ marginTop: "20px" }}>
+      <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
         <input
           type="text"
           placeholder="Título da tarefa"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          style={{ padding: "8px", marginRight: "10px" }}
+          style={{ padding: 8, marginRight: 10 }}
         />
+
         <input
           type="text"
           placeholder="Descrição"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          style={{ padding: "8px", marginRight: "10px" }}
+          style={{ padding: 8, marginRight: 10 }}
         />
+
         <input
           type="date"
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
-          style={{ padding: "8px", marginRight: "10px" }}
+          style={{ padding: 8, marginRight: 10 }}
         />
+
+        {/* Select de matérias */}
         <select
-          value={subjectId}
-          onChange={(e) => setSubjectId(e.target.value)}
-          style={{ padding: "8px", marginRight: "10px" }}
+          value={selectedSubject}
+          onChange={(e) => setSelectedSubject(e.target.value)}
+          style={{ padding: 8, marginRight: 10 }}
         >
           <option value="">Sem matéria</option>
           {subjects.map((s) => (
@@ -78,14 +84,22 @@ export default function Tasks() {
             </option>
           ))}
         </select>
-        <button type="submit" style={{ padding: "8px 16px" }}>Adicionar</button>
+
+        <button style={{ padding: "8px 12px" }}>Adicionar</button>
       </form>
 
-      <ul style={{ marginTop: "30px" }}>
+      <ul style={{ marginTop: 30 }}>
         {tasks.map((t) => (
           <li key={t.id}>
-            <strong>{t.title}</strong> — {t.description || "Sem descrição"}  
-            {t.due_date && <> (Prazo: {t.due_date})</>}
+            <strong>{t.title}</strong> — {t.description} (Prazo:{" "}
+            {t.due_date || "Sem prazo"}) —
+            {t.subject_name ? ` Matéria: ${t.subject_name}` : " Sem matéria"}
+            <button
+              onClick={() => handleDelete(t.id)}
+              style={{ marginLeft: 10, padding: "4px 8px", color: "red" }}
+            >
+              Excluir
+            </button>
           </li>
         ))}
       </ul>

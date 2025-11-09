@@ -60,5 +60,12 @@ export async function deleteSubject(id) {
   return res.json();
 }
 
+export const deleteTask = async (id) => {
+  const res = await fetch(`${API_URL}/tasks/${id}`, {
+    method: "DELETE",
+  });
+  return await res.json();
+};
+
 
 

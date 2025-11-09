@@ -33,3 +33,17 @@ exports.createTask = (req, res) => {
     }
   );
 };
+
+exports.deleteTask = (req, res) => {
+  const { id } = req.params;
+
+  db.run("DELETE FROM tasks WHERE id = ?", [id], function (err) {
+    if (err) return res.status(500).json({ error: err.message });
+
+    if (this.changes === 0) {
+      return res.status(404).json({ error: "Tarefa não encontrada." });
+    }
+
+    res.json({ message: "✅ Tarefa excluída com sucesso" });
+  });
+};

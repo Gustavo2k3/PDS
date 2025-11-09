@@ -1,11 +1,9 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const subjectController = require('../controllers/subjectController');
+const subjectController = require("../controllers/subjectController");
 
-router.get('/', subjectController.getSubjects);
-router.post('/', subjectController.createSubject);
-app.delete("/subjects/:id", subjectController.deleteSubject);
+router.get("/", subjectController.getSubjects);
+router.post("/", subjectController.createSubject);
+router.delete("/:id", subjectController.deleteSubject);
 
 module.exports = router;
-
-
