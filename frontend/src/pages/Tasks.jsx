@@ -26,7 +26,7 @@ export default function Tasks() {
       title,
       description,
       due_date: dueDate,
-      subject_id: selectedSubject ? Number(selectedSubject) : null
+      subject_id: selectedSubject ? Number(selectedSubject) : null,
     });
 
     setTitle("");
