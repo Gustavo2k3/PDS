@@ -10,7 +10,6 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Auth />} />
-
         {/* Layout com navbar + rotas internas */}
         <Route element={<Layout />}>
           <Route path="/home" element={<Home />} />
