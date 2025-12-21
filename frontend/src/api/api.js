@@ -4,68 +4,97 @@ const api = axios.create({
   baseURL: "http://localhost:5000",
 });
 
+// Interceptor para adicionar token em todas as requisições
+api.interceptors.request.use((config) => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  if (user?.accessToken) {
+    config.headers.Authorization = `Bearer ${user.accessToken}`;
+  }
+  return config;
+});
+
 export default api;
 
-const API_URL = "http://localhost:5000";
-
-export async function getSubjects() {
-  const res = await fetch(`${API_URL}/subjects`);
-  return res.json();
-}
-
-export async function getTasks() {
-  const res = await fetch(`${API_URL}/tasks`);
-  return res.json();
-}
-
-export async function createSubject(subject) {
-  const res = await fetch(`${API_URL}/subjects`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(subject),
-  });
-  return res.json();
-}
-
-export async function createTask(task) {
-  const res = await fetch(`${API_URL}/tasks`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(task),
-  });
-  return res.json();
-}
-
-// -------- Usuários --------
+// -------- Auth --------
 export const registerUser = async (userData) => {
-  try {
-    const res = await api.post("/users/register", userData);
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { error: "Erro ao registrar usuário" };
-  }
+  const res = await api.post("/users/register", userData);
+  return res.data;
 };
 
 export const loginUser = async (credentials) => {
-  try {
-    const res = await api.post("/users/login", credentials);
-    return res.data;
-  } catch (err) {
-    throw err.response?.data || { error: "Erro ao fazer login" };
-  }
+  const res = await api.post("/users/login", credentials);
+  return res.data;
 };
 
-export async function deleteSubject(id) {
-  const res = await fetch(`${API_URL}/subjects/${id}`, { method: "DELETE" });
-  return res.json();
-}
+// -------- Subjects --------
+export const getSubjects = async () => {
+  const res = await api.get("/subjects");
+  return res.data;
+};
+
+export const createSubject = async (subject) => {
+  const res = await api.post("/subjects", subject);
+  return res.data;
+};
+
+export const deleteSubject = async (id) => {
+  const res = await api.delete(`/subjects/${id}`);
+  return res.data;
+};
+
+// -------- Tasks --------
+export const getTasks = async () => {
+  const res = await api.get("/tasks");
+  return res.data;
+};
+
+export const createTask = async (task) => {
+  const res = await api.post("/tasks", task);
+  return res.data;
+};
 
 export const deleteTask = async (id) => {
-  const res = await fetch(`${API_URL}/tasks/${id}`, {
-    method: "DELETE",
-  });
-  return await res.json();
+  const res = await api.delete(`/tasks/${id}`);
+  return res.data;
 };
 
+export const toggleTaskStatus = async (id) => {
+  const res = await api.patch(`/tasks/${id}/toggle`);
+  return res.data;
+}
 
+// -------- Study & Dashboard --------
+export const getSessions = async () => {
+  const res = await api.get("/study/sessions");
+  return res.data;
+}
 
+export const logSession = async (sessionData) => {
+  const res = await api.post("/study/sessions", sessionData);
+  return res.data;
+}
+
+export const getGoal = async () => {
+  const res = await api.get("/study/goals");
+  return res.data;
+}
+
+export const setGoal = async (goalData) => {
+  const res = await api.post("/study/goals", goalData);
+  return res.data;
+}
+
+export const getRevisions = async () => {
+  const res = await api.get("/study/revisions");
+  return res.data;
+}
+
+export const completeRevision = async (id) => {
+  const res = await api.patch(`/study/revisions/${id}/complete`);
+  return res.data;
+}
+
+export const getDashboardStats = async () => {
+  const res = await api.get("/study/dashboard");
+  return res.data;
+}

@@ -1,17 +1,30 @@
 import { useEffect, useState } from "react";
-import { getTasks, getSubjects, createTask, deleteTask } from "../api/api";
+import { getTasks, createTask, deleteTask, toggleTaskStatus, getSubjects } from "../api/api";
+import { Plus, Trash, CheckCircle, Circle, Calendar, X } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [filter, setFilter] = useState("all"); // all, pending, completed
+
+  // Form
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState("");
+  const [subjectId, setSubjectId] = useState("");
 
   async function loadData() {
-    setTasks(await getTasks());
-    setSubjects(await getSubjects());
+    try {
+      const [tData, sData] = await Promise.all([getTasks(), getSubjects()]);
+      setTasks(tData);
+      setSubjects(sData);
+      if (sData.length > 0 && !subjectId) setSubjectId(sData[0].id);
+    } catch (e) {
+      console.error(e);
+    }
   }
 
   useEffect(() => {
@@ -20,89 +33,160 @@ export default function Tasks() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!title.trim()) return alert("Digite o título!");
+    try {
+      await createTask({ title, description, due_date: dueDate, subject_id: subjectId });
+      setIsModalOpen(false);
+      setTitle("");
+      setDescription("");
+      setDueDate("");
+      loadData();
+    } catch (err) {
+      alert("Erro ao criar tarefa");
+    }
+  }
 
-    await createTask({
-      title,
-      description,
-      due_date: dueDate,
-      subject_id: selectedSubject ? Number(selectedSubject) : null,
-    });
-
-    setTitle("");
-    setDescription("");
-    setDueDate("");
-    setSelectedSubject("");
-
+  async function handleToggle(id) {
+    await toggleTaskStatus(id);
     loadData();
   }
 
   async function handleDelete(id) {
-    if (!confirm("Tem certeza que deseja excluir esta tarefa?")) return;
+    if (!confirm("Excluir tarefa?")) return;
     await deleteTask(id);
     loadData();
   }
 
+  const filteredTasks = tasks.filter(t => {
+    if (filter === 'all') return true;
+    return t.status === filter;
+  });
+
   return (
-    <div style={{ padding: 20 }}>
-      <h1>📝 Tarefas</h1>
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Agenda de Tarefas</h1>
+          <p className="text-gray-500">Mantenha o controle de prazos e deveres.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <select
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+            className="bg-white border border-gray-200 text-gray-700 py-2 px-4 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="all">Todas</option>
+            <option value="pending">Pendentes</option>
+            <option value="completed">Concluídas</option>
+          </select>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 font-medium transition-colors shadow-lg shadow-indigo-500/20"
+          >
+            <Plus className="w-5 h-5" /> Nova Tarefa
+          </button>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
-        <input
-          type="text"
-          placeholder="Título da tarefa"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          style={{ padding: 8, marginRight: 10 }}
-        />
+      <div className="space-y-3">
+        {filteredTasks.length === 0 ? (
+          <p className="text-center text-gray-500 py-10">Nenhuma tarefa encontrada.</p>
+        ) : (
+          filteredTasks.map(task => (
+            <div key={task.id} className={`bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between group transition-all ${task.status === 'completed' ? 'opacity-75 bg-gray-50' : ''}`}>
+              <div className="flex items-center gap-4">
+                <button onClick={() => handleToggle(task.id)} className="text-gray-400 hover:text-indigo-600 transition-colors">
+                  {task.status === 'completed' ? <CheckCircle className="w-6 h-6 text-green-500" /> : <Circle className="w-6 h-6" />}
+                </button>
 
-        <input
-          type="text"
-          placeholder="Descrição"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          style={{ padding: 8, marginRight: 10 }}
-        />
+                <div>
+                  <h3 className={`font-semibold text-lg ${task.status === 'completed' ? 'line-through text-gray-500' : 'text-gray-900'}`}>{task.title}</h3>
+                  <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
+                    <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md font-medium text-xs">
+                      {task.subject_name || "Geral"}
+                    </span>
+                    {task.due_date && (
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {format(new Date(task.due_date), "dd 'de' MMMM", { locale: ptBR })}
+                      </span>
+                    )}
+                  </div>
+                  {task.description && <p className="text-sm text-gray-500 mt-1">{task.description}</p>}
+                </div>
+              </div>
 
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          style={{ padding: 8, marginRight: 10 }}
-        />
+              <button onClick={() => handleDelete(task.id)} className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Trash className="w-5 h-5" />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
 
-        {/* Select de matérias */}
-        <select
-          value={selectedSubject}
-          onChange={(e) => setSelectedSubject(e.target.value)}
-          style={{ padding: 8, marginRight: 10 }}
-        >
-          <option value="">Sem matéria</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+      {/* Modal Nova Tarefa */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold text-gray-900">Nova Tarefa</h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
 
-        <button style={{ padding: "8px 12px" }}>Adicionar</button>
-      </form>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Título</label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  placeholder="Ex: Ler Capítulo 3"
+                />
+              </div>
 
-      <ul style={{ marginTop: 30 }}>
-        {tasks.map((t) => (
-          <li key={t.id}>
-            <strong>{t.title}</strong> — {t.description} (Prazo:{" "}
-            {t.due_date || "Sem prazo"}) —
-            {t.subject_name ? ` Matéria: ${t.subject_name}` : " Sem matéria"}
-            <button
-              onClick={() => handleDelete(t.id)}
-              style={{ marginLeft: 10, padding: "4px 8px", color: "red" }}
-            >
-              Excluir
-            </button>
-          </li>
-        ))}
-      </ul>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Matéria</label>
+                  <select
+                    value={subjectId}
+                    onChange={e => setSubjectId(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white"
+                  >
+                    <option value="">Selecione...</option>
+                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prazo</label>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={e => setDueDate(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  rows="2"
+                />
+              </div>
+
+              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors">
+                Adicionar Tarefa
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

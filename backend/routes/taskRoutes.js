@@ -1,9 +1,13 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const taskController = require("../controllers/taskController");
+const taskController = require('../controllers/taskController');
+const authMiddleware = require('../middleware/authMiddleware');
 
-router.get("/", taskController.getTasks);
-router.post("/", taskController.createTask);
-router.delete("/:id", taskController.deleteTask);
+router.use(authMiddleware);
+
+router.get('/', taskController.getTasks);
+router.post('/', taskController.createTask);
+router.delete('/:id', taskController.deleteTask);
+router.patch('/:id/toggle', taskController.toggleTaskStatus); // Nova rota
 
 module.exports = router;

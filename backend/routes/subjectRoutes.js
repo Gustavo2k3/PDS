@@ -1,9 +1,12 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
-const subjectController = require("../controllers/subjectController");
+const subjectController = require('../controllers/subjectController');
+const authMiddleware = require('../middleware/authMiddleware');
 
-router.get("/", subjectController.getSubjects);
-router.post("/", subjectController.createSubject);
-router.delete("/:id", subjectController.deleteSubject);
+router.use(authMiddleware);
+
+router.get('/', subjectController.getSubjects);
+router.post('/', subjectController.createSubject);
+router.delete('/:id', subjectController.deleteSubject);
 
 module.exports = router;

@@ -9,10 +9,12 @@ app.use(express.json());
 const userRoutes = require("./routes/userRoutes");
 const subjectRoutes = require("./routes/subjectRoutes");
 const taskRoutes = require("./routes/taskRoutes");
+const studyRoutes = require("./routes/studyRoutes");
 
 app.use("/users", userRoutes);
 app.use("/subjects", subjectRoutes);
 app.use("/tasks", taskRoutes);
+app.use("/study", studyRoutes);
 
 // Rota raiz
 app.get("/", (req, res) => {

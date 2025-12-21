@@ -1,68 +1,22 @@
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Home, Book, CheckSquare, LogOut } from "lucide-react";
+import { Outlet, Navigate } from "react-router-dom";
+import Sidebar from "./Sidebar";
+import { useAuth } from "../context/AuthContext";
 
 export default function Layout() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { user, loading } = useAuth();
 
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    navigate("/");
-  };
-
-  const menuBtn = (path) =>
-    `flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition ${
-      location.pathname === path
-        ? "bg-white text-blue-700 shadow-md"
-        : "hover:bg-blue-600 hover:text-gray-200"
-    }`;
+  if (loading) return <div className="h-screen flex items-center justify-center bg-gray-50 text-indigo-600">Carregando...</div>;
+  if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100">
-      {/* Navbar */}
-      <nav className="bg-blue-700 text-white px-6 py-4 flex flex-wrap justify-between items-center shadow-md">
-        {/* Logo + Título */}
-        <div className="flex items-center gap-2">
-          <BookOpen size={28} />
-          <h1
-            className="text-2xl font-bold tracking-wide transition px-2 py-1 rounded"
-            style={{ backgroundColor: "red" }}
-          >
-            StudyTrack
-          </h1>
-        </div>
-
-        {/* Menu */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <Link to="/home" className={menuBtn("/home")}>
-            <Home size={18} /> Home
-          </Link>
-          <Link to="/subjects" className={menuBtn("/subjects")}>
-            <Book size={18} /> Matérias
-          </Link>
-          <Link to="/tasks" className={menuBtn("/tasks")}>
-            <CheckSquare size={18} /> Tarefas
-          </Link>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1 bg-red-500 px-3 py-2 rounded-lg hover:bg-red-600 text-white transition"
-          >
-            <LogOut size={16} /> Sair
-          </button>
-        </div>
-      </nav>
-
-      {/* Conteúdo */}
-      <main className="flex-grow px-6 py-8">
-        <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-gray-50 flex">
+      <Sidebar />
+      <main className="flex-1 ml-64 p-8 overflow-y-auto">
+        <div className="max-w-7xl mx-auto animate-fadeIn">
+          {/* Header com boas vindas poderia ficar aqui ou no Dashboard */}
           <Outlet />
         </div>
       </main>
-
-      {/* Rodapé */}
-      <footer className="bg-red-600 text-white text-center py-3 mt-auto">
-        <p className="text-sm">© 2025 StudyTrack — Todos os direitos reservados.</p>
-      </footer>
     </div>
   );
 }
