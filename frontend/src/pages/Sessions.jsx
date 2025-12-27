@@ -116,36 +116,36 @@ export default function Sessions() {
                 </div>
 
                 {/* Form Manual */}
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col justify-center">
-                    <h3 className="text-lg font-bold text-gray-900 mb-4">Registrar Sessão</h3>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col justify-center">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Registrar Sessão</h3>
                     <div className="space-y-4">
                         <div>
-                            <label className="text-sm text-gray-500 block mb-1">Matéria</label>
+                            <label className="text-sm text-gray-500 dark:text-gray-400 block mb-1">Matéria</label>
                             <select
                                 value={selectedSubject}
                                 onChange={e => setSelectedSubject(e.target.value)}
-                                className="w-full p-2 border border-gray-200 rounded-lg outline-none focus:border-indigo-500 bg-white"
+                                className="w-full p-2 border border-gray-200 dark:border-gray-600 rounded-lg outline-none focus:border-indigo-500 bg-white dark:bg-gray-700 dark:text-white"
                             >
                                 <option value="">Selecione...</option>
                                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="text-sm text-gray-500 block mb-1">Duração (minutos)</label>
+                            <label className="text-sm text-gray-500 dark:text-gray-400 block mb-1">Duração (minutos)</label>
                             <input
                                 type="number"
                                 value={manualDuration}
                                 onChange={e => setManualDuration(e.target.value)}
-                                className="w-full p-2 border border-gray-200 rounded-lg outline-none focus:border-indigo-500"
+                                className="w-full p-2 border border-gray-200 dark:border-gray-600 rounded-lg outline-none focus:border-indigo-500 bg-white dark:bg-gray-700 dark:text-white"
                                 placeholder="Ex: 60"
                             />
                         </div>
                         <div>
-                            <label className="text-sm text-gray-500 block mb-1">Notas</label>
+                            <label className="text-sm text-gray-500 dark:text-gray-400 block mb-1">Notas</label>
                             <textarea
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
-                                className="w-full p-2 border border-gray-200 rounded-lg outline-none focus:border-indigo-500"
+                                className="w-full p-2 border border-gray-200 dark:border-gray-600 rounded-lg outline-none focus:border-indigo-500 bg-white dark:bg-gray-700 dark:text-white"
                                 rows="2"
                                 placeholder="O que você estudou?"
                             />
@@ -163,8 +163,8 @@ export default function Sessions() {
             {/* Revisões e Histórico */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Revisões */}
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                         <RotateCw className="text-indigo-500" /> Revisões Pendentes
                     </h3>
                     <div className="space-y-3">
@@ -172,15 +172,15 @@ export default function Sessions() {
                             <p className="text-gray-400 text-center py-4">Nenhuma revisão pendente.</p>
                         ) : (
                             revisions.map(rev => (
-                                <div key={rev.id} className="flex justify-between items-center p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                                <div key={rev.id} className="flex justify-between items-center p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl border border-indigo-100 dark:border-indigo-800">
                                     <div>
-                                        <span className="text-xs font-bold text-indigo-600 uppercase tracking-wide">{rev.subject_name}</span>
-                                        <p className="text-sm font-medium text-gray-900">{rev.topic}</p>
-                                        <p className="text-xs text-gray-500">Agendado: {format(new Date(rev.scheduled_date), "dd/MM")}</p>
+                                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide">{rev.subject_name}</span>
+                                        <p className="text-sm font-medium text-gray-900 dark:text-white">{rev.topic}</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">Agendado: {format(new Date(rev.scheduled_date), "dd/MM")}</p>
                                     </div>
                                     <button
                                         onClick={() => handleCompleteRevision(rev.id)}
-                                        className="p-2 bg-white text-green-500 rounded-full hover:bg-green-50 shadow-sm border border-green-100 transition-colors"
+                                        className="p-2 bg-white dark:bg-gray-700 text-green-500 rounded-full hover:bg-green-50 dark:hover:bg-green-900/30 shadow-sm border border-green-100 dark:border-green-800 transition-colors"
                                         title="Concluir Revisão"
                                     >
                                         <Check size={18} />
@@ -192,22 +192,22 @@ export default function Sessions() {
                 </div>
 
                 {/* Histórico Recente */}
-                <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 className="text-lg font-bold text-gray-900 mb-4">Histórico Recente</h3>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Histórico Recente</h3>
                     <div className="space-y-3">
                         {sessions.length === 0 ? (
                             <p className="text-gray-400 text-center py-4">Nenhuma sessão registrada.</p>
                         ) : (
                             sessions.slice(0, 5).map(sess => (
-                                <div key={sess.id} className="flex items-center gap-4 p-3 hover:bg-gray-50 rounded-xl transition-colors">
+                                <div key={sess.id} className="flex items-center gap-4 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-xl transition-colors">
                                     <div className="w-10 h-10 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: sess.subject_color || '#ccc' }}>
                                         <Clock size={18} />
                                     </div>
                                     <div>
-                                        <h4 className="font-semibold text-gray-900">{sess.subject_name}</h4>
-                                        <p className="text-xs text-gray-500">{format(new Date(sess.date), "dd 'de' MMM, HH:mm", { locale: ptBR })}</p>
+                                        <h4 className="font-semibold text-gray-900 dark:text-white">{sess.subject_name}</h4>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">{format(new Date(sess.date), "dd 'de' MMM, HH:mm", { locale: ptBR })}</p>
                                     </div>
-                                    <div className="ml-auto font-bold text-gray-700">
+                                    <div className="ml-auto font-bold text-gray-700 dark:text-gray-300">
                                         {sess.duration_minutes} min
                                     </div>
                                 </div>

@@ -1,22 +1,33 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+    --color-primary: #2091F9;
+    --color-text: #252B42;
+    --color-secondary-text: #374754;
+    --color-dark-background: #252B45;
+}
+
+/* Sobrescrevendo a variante dark para usar a classe .dark ao invés de media query */
+@variant dark (&:where(.dark, .dark *));
 
 :root {
-    --primary: #4F46E5;
-    --primary-dark: #4338ca;
-    --secondary: #ec4899;
     --background: #f3f4f6;
-    --surface: #ffffff;
     --text-primary: #111827;
-    --text-secondary: #6b7280;
+}
+
+html.dark {
+    --background: #030712;
+    --text-primary: #f9fafb;
 }
 
 body {
-    background-color: var(--background);
-    color: var(--text-primary);
+    @apply bg-gray-50 text-gray-900;
     font-family: 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
+}
+
+html.dark body {
+    @apply bg-gray-900 text-gray-100;
 }
 
 /* Glassmorphism utilities */

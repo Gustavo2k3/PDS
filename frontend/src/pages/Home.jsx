@@ -1,29 +1,45 @@
 import { useEffect, useState } from "react";
-import { getDashboardStats } from "../api/api";
+import { getDashboardStats, setGoal as apiSetGoal } from "../api/api";
 import { useAuth } from "../context/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Clock, Target, AlertCircle, BookOpen } from "lucide-react";
+import { Clock, Target, AlertCircle, BookOpen, Edit2 } from "lucide-react";
 
 export default function Home() {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
+  const [newGoalHours, setNewGoalHours] = useState("");
+
+  const loadData = async () => {
+    try {
+      const data = await getDashboardStats();
+      setStats(data);
+    } catch (error) {
+      console.error("Erro ao carregar dashboard", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const data = await getDashboardStats();
-        setStats(data);
-      } catch (error) {
-        console.error("Erro ao carregar dashboard", error);
-      } finally {
-        setLoading(false);
-      }
-    }
     loadData();
   }, []);
 
-  if (loading) return <div className="text-center p-10 text-gray-500">Carregando seus dados...</div>;
+  const handleUpdateGoal = async () => {
+    if (!newGoalHours || isNaN(newGoalHours)) return alert("Digite um número válido de horas.");
+
+    try {
+      await apiSetGoal({ weekly_target_minutes: parseInt(newGoalHours) * 60 });
+      setIsGoalModalOpen(false);
+      setNewGoalHours("");
+      loadData(); // Recarrega os dados
+    } catch (e) {
+      alert("Erro ao salvar meta.");
+    }
+  };
+
+  if (loading) return <div className="text-center p-10 text-gray-500 dark:text-gray-400">Carregando seus dados...</div>;
 
   // Prepara dados para o gráfico
   const chartData = stats?.by_subject?.map(s => ({
@@ -32,14 +48,15 @@ export default function Home() {
     color: s.color || '#4F46E5'
   })) || [];
 
-  const goalProgress = stats?.total_minutes && stats?.goal ? Math.round((stats.total_minutes / stats.goal) * 100) : 0;
+  const goalMinutes = stats?.goal || 0;
+  const goalProgress = goalMinutes > 0 ? Math.round(((stats?.total_minutes || 0) / goalMinutes) * 100) : 0;
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
-        <p className="text-gray-500 mt-1">Aqui está o resumo do seu progresso hoje.</p>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">Aqui está o resumo do seu progresso hoje.</p>
       </div>
 
       {/* Cards de Resumo */}
@@ -54,8 +71,10 @@ export default function Home() {
           icon={Target}
           title="Progresso Semanal"
           value={`${goalProgress}%`}
-          subText={`Meta: ${Math.floor((stats?.goal || 0) / 60)}h`}
+          subText={`Meta: ${Math.floor(goalMinutes / 60)}h`}
           color="bg-green-500"
+          onClick={() => setIsGoalModalOpen(true)}
+          actionIcon={Edit2}
         />
         <StatsCard
           icon={AlertCircle}
@@ -75,8 +94,8 @@ export default function Home() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
         {/* Gráfico de Distribuição */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900 mb-6">Distribuição de Estudos</h2>
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-6">Distribuição de Estudos</h2>
           <div className="h-64">
             {chartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -94,12 +113,12 @@ export default function Home() {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip contentStyle={{ backgroundColor: "#1f2937", borderColor: "#374151", color: "#f3f4f6" }} itemStyle={{ color: "#f3f4f6" }} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-gray-400">
+              <div className="h-full flex flex-col items-center justify-center text-gray-400 dark:text-gray-500">
                 <p>Ainda não há dados de estudo.</p>
                 <p className="text-sm">Registre uma sessão para ver o gráfico.</p>
               </div>
@@ -107,37 +126,77 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Revisões Rápidas (Placeholder ou lista real) */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Próximas Revisões</h2>
+        {/* Revisões Rápidas */}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Próximas Revisões</h2>
           {stats?.pending_revisions > 0 ? (
             <div className="space-y-4">
-              <p className="text-gray-600">Você tem {stats.pending_revisions} revisões pendentes. Vá para a aba Sessões/Revisões para completá-las.</p>
-              {/* Poderia listar aqui, mas vamos simplificar */}
+              <p className="text-gray-600 dark:text-gray-300">Você tem {stats.pending_revisions} revisões pendentes. Vá para a aba Sessões/Revisões para completá-las.</p>
             </div>
           ) : (
-            <p className="text-gray-500 flex items-center gap-2">
+            <p className="text-gray-500 dark:text-gray-400 flex items-center gap-2">
               <CheckCircle className="w-5 h-5 text-green-500" /> Tudo em dia! Nenhuma revisão pendente.
             </p>
           )}
         </div>
 
       </div>
+
+      {/* Modal de Meta */}
+      {isGoalModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl w-full max-w-sm border border-gray-100 dark:border-gray-700 animate-fadeIn">
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Definir Meta Semanal</h3>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Quantas horas por semana você quer estudar?</label>
+            <input
+              type="number"
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
+              placeholder="Ex: 10"
+              value={newGoalHours}
+              onChange={e => setNewGoalHours(e.target.value)}
+            />
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setIsGoalModalOpen(false)}
+                className="px-4 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleUpdateGoal}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold"
+              >
+                Salvar Meta
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function StatsCard({ icon: Icon, title, value, subText, color }) {
+function StatsCard({ icon: Icon, title, value, subText, color, onClick, actionIcon: ActionIcon }) {
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-start justify-between card-hover">
+    <div
+      onClick={onClick}
+      className={`bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-start justify-between card-hover relative group ${onClick ? 'cursor-pointer hover:border-green-300 dark:hover:border-green-700 transition-colors' : ''}`}
+    >
       <div>
-        <p className="text-sm font-medium text-gray-500 mb-1">{title}</p>
-        <h3 className="text-2xl font-bold text-gray-900">{value}</h3>
-        {subText && <p className="text-xs text-gray-400 mt-1">{subText}</p>}
+        <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{title}</p>
+        <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{value}</h3>
+        {subText && <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{subText}</p>}
       </div>
-      <div className={`p-3 rounded-xl ${color} bg-opacity-10`}>
-        <Icon className={`w-6 h-6 text-${color.split('-')[1]}-600`} style={{ color: color.replace('bg-', '').replace('-500', '') }} /> {/* Hack rápido de cor, idealmente usar classes maps */}
+      <div className={`p-3 rounded-xl ${color} bg-opacity-10 dark:bg-opacity-20`}>
+        <Icon className={`w-6 h-6 text-${color.split('-')[1]}-600 dark:text-${color.split('-')[1]}-400`} style={{ color: color.replace('bg-', '').replace('-500', '') }} />
       </div>
+
+      {/* Ícone de Ação (Editar) aparece no hover se houver um onClick */}
+      {onClick && ActionIcon && (
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-100 dark:bg-gray-700 p-1.5 rounded-full text-gray-500 dark:text-gray-400">
+          <ActionIcon className="w-4 h-4" />
+        </div>
+      )}
     </div>
   )
 }
