@@ -66,6 +66,12 @@ export default function Login() {
                         </div>
                     </div>
 
+                    <div className="flex justify-end">
+                        <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">
+                            Esqueceu a senha?
+                        </Link>
+                    </div>
+
                     <button
                         type="submit"
                         className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95"

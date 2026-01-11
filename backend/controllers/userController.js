@@ -55,3 +55,54 @@ exports.loginUser = (req, res) => {
     }
   );
 };
+
+const crypto = require('crypto');
+const emailService = require('../utils/emailService');
+
+exports.forgotPassword = (req, res) => {
+  const { email } = req.body;
+  if (!email) return res.status(400).json({ error: "Email obrigatório." });
+
+  db.get("SELECT * FROM users WHERE email = ?", [email], (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(404).json({ error: "Email não encontrado." });
+
+    // Gerar token
+    const token = crypto.randomBytes(20).toString('hex');
+    const now = Date.now();
+    const expires = now + 3600000; // 1 hora
+
+    db.run("UPDATE users SET reset_token = ?, reset_expires = ? WHERE id = ?", [token, expires, user.id], async (err) => {
+      if (err) return res.status(500).json({ error: "Erro ao salvar token." });
+
+      try {
+        await emailService.sendResetEmail(email, token);
+        res.json({ success: true, message: "Email de recuperação enviado!" });
+      } catch (e) {
+        // Se falhar o envio de email, é bom avisar no console mas retornar erro pro front
+        res.status(500).json({ error: "Erro ao enviar email." });
+      }
+    });
+  });
+};
+
+exports.resetPassword = (req, res) => {
+  const { token, newPassword } = req.body;
+  if (!token || !newPassword) return res.status(400).json({ error: "Dados incompletos." });
+
+  db.get("SELECT * FROM users WHERE reset_token = ?", [token], (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(400).json({ error: "Token inválido." });
+
+    if (Date.now() > user.reset_expires) {
+      return res.status(400).json({ error: "Token expirado." });
+    }
+
+    const hashedPassword = bcrypt.hashSync(newPassword, 8);
+
+    db.run("UPDATE users SET password = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?", [hashedPassword, user.id], (err) => {
+      if (err) return res.status(500).json({ error: "Erro ao atualizar senha." });
+      res.json({ success: true, message: "Senha atualizada com sucesso!" });
+    });
+  });
+};

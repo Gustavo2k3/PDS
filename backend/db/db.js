@@ -3,8 +3,18 @@ const path = require("path");
 
 const dbPath = path.resolve(__dirname, "../database_v2.sqlite");
 const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) console.error("Erro ao conectar ao SQLite:", err);
-  else console.log("Banco de dados SQLite conectado!");
+  if (err) {
+    console.error("Erro ao conectar ao SQLite:", err);
+  } else {
+    console.log("Banco de dados SQLite conectado!");
+    db.run("PRAGMA foreign_keys = ON", (err) => {
+      if (err) console.error("Erro ao ativar Foreign Keys:", err);
+    });
+    // Limpeza de orfãos (caso tenha deletado matérias sem FK ativado antes)
+    db.run("DELETE FROM study_sessions WHERE subject_id NOT IN (SELECT id FROM subjects)", () => { });
+    db.run("DELETE FROM tasks WHERE subject_id NOT IN (SELECT id FROM subjects)", () => { });
+    db.run("DELETE FROM revisions WHERE subject_id NOT IN (SELECT id FROM subjects)", () => { });
+  }
 });
 
 // Criação das tabelas
@@ -15,9 +25,17 @@ db.serialize(() => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT,
       email TEXT UNIQUE,
-      password TEXT
+      password TEXT,
+      reset_token TEXT,
+      reset_expires INTEGER
     )
-  `);
+  `, (err) => {
+    if (!err) {
+      // Tenta adicionar colunas caso a tabela já exista sem elas (migração manual simples)
+      db.run("ALTER TABLE users ADD COLUMN reset_token TEXT", () => { });
+      db.run("ALTER TABLE users ADD COLUMN reset_expires INTEGER", () => { });
+    }
+  });
 
   // Matérias (Vinculadas ao usuário)
   db.run(`

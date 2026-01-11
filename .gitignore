@@ -1,0 +1,6 @@
+node_modules
+.env
+database_v2.sqlite
+.DS_Store
+dist
+coverage

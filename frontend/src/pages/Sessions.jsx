@@ -1,18 +1,17 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { getSessions, logSession, getSubjects, getRevisions, completeRevision } from "../api/api";
 import { Play, Pause, Square, Save, RotateCw, Check, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useTimer } from "../context/TimerContext";
 
 export default function Sessions() {
     const [sessions, setSessions] = useState([]);
     const [revisions, setRevisions] = useState([]);
     const [subjects, setSubjects] = useState([]);
 
-    // Timer State
-    const [isTimerRunning, setIsTimerRunning] = useState(false);
-    const [seconds, setSeconds] = useState(0);
-    const timerRef = useRef(null);
+    // Timer State (Global)
+    const { seconds, isTimerRunning, toggleTimer, resetTimer, stopTimer } = useTimer();
 
     // Form State
     const [selectedSubject, setSelectedSubject] = useState("");
@@ -29,28 +28,12 @@ export default function Sessions() {
 
     useEffect(() => {
         loadData();
-        return () => clearInterval(timerRef.current);
     }, []);
 
-    // Timer Logic
-    const toggleTimer = () => {
-        if (isTimerRunning) {
-            clearInterval(timerRef.current);
-            setIsTimerRunning(false);
-        } else {
-            setIsTimerRunning(true);
-            timerRef.current = setInterval(() => {
-                setSeconds(s => s + 1);
-            }, 1000);
-        }
-    }
-
     const stopAndSave = () => {
-        clearInterval(timerRef.current);
-        setIsTimerRunning(false);
+        stopTimer();
         const minutes = Math.ceil(seconds / 60);
         setManualDuration(minutes);
-        // Opens save dialog context (already visible below)
     }
 
     const handleSaveSession = async () => {
@@ -59,7 +42,7 @@ export default function Sessions() {
 
         try {
             await logSession({ subject_id: selectedSubject, duration_minutes: duration, notes });
-            setSeconds(0);
+            resetTimer();
             setManualDuration("");
             setNotes("");
             loadData();
