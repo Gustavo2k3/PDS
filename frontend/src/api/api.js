@@ -1,10 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://studytrack-api-demo.loca.lt",
-  headers: {
-    "Bypass-Tunnel-Reminder": "true"
-  }
+  baseURL: "https://pds-bx7k.onrender.com"
 });
 
 // Interceptor para adicionar token em todas as requisições
