@@ -8,5 +8,6 @@ router.use(authMiddleware);
 router.get('/', subjectController.getSubjects);
 router.post('/', subjectController.createSubject);
 router.delete('/:id', subjectController.deleteSubject);
+router.patch('/:id/archive', subjectController.toggleArchiveSubject);
 
 module.exports = router;

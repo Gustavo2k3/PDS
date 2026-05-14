@@ -45,9 +45,16 @@ db.serialize(() => {
       name TEXT,
       description TEXT,
       color TEXT DEFAULT '#4F46E5',
+      is_archived INTEGER DEFAULT 0,
+      tags TEXT,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )
-  `);
+  `, (err) => {
+    if (!err) {
+      db.run("ALTER TABLE subjects ADD COLUMN is_archived INTEGER DEFAULT 0", () => { });
+      db.run("ALTER TABLE subjects ADD COLUMN tags TEXT", () => { });
+    }
+  });
 
   // Tarefas (Vinculadas ao usuário e matéria)
   db.run(`
@@ -59,10 +66,17 @@ db.serialize(() => {
       description TEXT,
       due_date TEXT,
       status TEXT DEFAULT 'pending',
+      estimated_hours REAL,
+      priority TEXT DEFAULT 'Medium',
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
       FOREIGN KEY (subject_id) REFERENCES subjects(id) ON DELETE CASCADE
     )
-  `);
+  `, (err) => {
+    if (!err) {
+      db.run("ALTER TABLE tasks ADD COLUMN estimated_hours REAL", () => { });
+      db.run("ALTER TABLE tasks ADD COLUMN priority TEXT DEFAULT 'Medium'", () => { });
+    }
+  });
 
   // Sessões de Estudo (Registro de tempo)
   db.run(`

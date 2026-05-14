@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { getDashboardStats, setGoal as apiSetGoal } from "../api/api";
 import { useAuth } from "../context/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Clock, Target, AlertCircle, BookOpen, Edit2 } from "lucide-react";
+import { Clock, Target, AlertCircle, BookOpen, Edit2, Download } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function Home() {
   const { user } = useAuth();
@@ -39,6 +41,58 @@ export default function Home() {
     }
   };
 
+  const handleGeneratePDF = () => {
+    if (!stats || !stats.by_subject) return alert("Não há dados suficientes para gerar o relatório.");
+
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("Declaração de Horas Complementares", 105, 20, { align: "center" });
+
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    const today = new Date().toLocaleDateString("pt-BR");
+    
+    doc.text(`Certificamos que o(a) aluno(a) ${user?.name || 'Estudante'},`, 20, 40);
+    doc.text(`realizou atividades extracurriculares de estudo ao longo do período, totalizando`, 20, 48);
+    
+    const totalH = Math.floor((stats?.total_minutes || 0) / 60);
+    const totalM = (stats?.total_minutes || 0) % 60;
+    doc.setFont("helvetica", "bold");
+    doc.text(`${totalH} horas e ${totalM} minutos.`, 20, 56);
+    doc.setFont("helvetica", "normal");
+
+    doc.text("Abaixo segue o detalhamento das atividades curriculares e matérias:", 20, 70);
+
+    // Table
+    const tableColumn = ["Matéria / Disciplina", "Minutos Cursados", "Equivalente em Horas"];
+    const tableRows = [];
+
+    stats.by_subject.forEach(sub => {
+      const hrs = Math.floor(sub.minutes / 60);
+      const mins = sub.minutes % 60;
+      const timeStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+      tableRows.push([sub.name, sub.minutes.toString(), timeStr]);
+    });
+
+    autoTable(doc, {
+      head: [tableColumn],
+      body: tableRows,
+      startY: 80,
+      theme: 'grid',
+      headStyles: { fillColor: [79, 70, 229] } // Cor indigo-600
+    });
+
+    const finalY = doc.lastAutoTable?.finalY || doc.autoTable?.previous?.finalY || Math.max(80 + (tableRows.length * 10), 100);
+
+    doc.text(`Documento gerado eletronicamente em: ${today}`, 20, finalY + 20);
+    doc.text("Plataforma StudyTrack (Autenticação Verificada)", 20, finalY + 28);
+
+    doc.save(`Comprovante_Horas_${user?.name?.split(' ')[0] || 'Estudante'}.pdf`);
+  };
+
   if (loading) return <div className="text-center p-10 text-gray-500 dark:text-gray-400">Carregando seus dados...</div>;
 
   // Prepara dados para o gráfico
@@ -54,9 +108,18 @@ export default function Home() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Aqui está o resumo do seu progresso hoje.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
+          <p className="text-gray-500 dark:text-gray-400 mt-1">Aqui está o resumo do seu progresso hoje.</p>
+        </div>
+        <button
+          onClick={handleGeneratePDF}
+          className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 font-medium transition-colors shadow-lg shadow-indigo-500/20"
+          title="Exportar todas as suas horas em PDF para entregar na faculdade"
+        >
+          <Download className="w-5 h-5" /> Gerar Comprovante (PDF)
+        </button>
       </div>
 
       {/* Cards de Resumo */}

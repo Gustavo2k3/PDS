@@ -15,17 +15,17 @@ exports.getTasks = (req, res) => {
 };
 
 exports.createTask = (req, res) => {
-  const { subject_id, title, description, due_date } = req.body;
+  const { subject_id, title, description, due_date, estimated_hours, priority } = req.body;
   const userId = req.user.id;
 
   if (!title || !subject_id) return res.status(400).json({ error: "Título e Matéria são obrigatórios." });
 
   db.run(
-    "INSERT INTO tasks (user_id, subject_id, title, description, due_date) VALUES (?, ?, ?, ?, ?)",
-    [userId, subject_id, title, description, due_date],
+    "INSERT INTO tasks (user_id, subject_id, title, description, due_date, estimated_hours, priority) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [userId, subject_id, title, description, due_date, estimated_hours || null, priority || 'Medium'],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ id: this.lastID, userId, subject_id, title, description, due_date, status: 'pending' });
+      res.status(201).json({ id: this.lastID, userId, subject_id, title, description, due_date, status: 'pending', estimated_hours, priority: priority || 'Medium' });
     }
   );
 };

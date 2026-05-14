@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { getTasks, createTask, deleteTask, toggleTaskStatus, getSubjects } from "../api/api";
-import { Plus, Trash, CheckCircle, Circle, Calendar, X } from "lucide-react";
+import { Plus, Trash, CheckCircle, Circle, Calendar, X, Clock, AlertCircle, Play } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useTimer } from "../context/TimerContext";
+import { useNavigate } from "react-router-dom";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filter, setFilter] = useState("all"); // all, pending, completed
+  const { startTimerForTask } = useTimer();
+  const navigate = useNavigate();
 
   // Form
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [subjectId, setSubjectId] = useState("");
+  const [estimatedHours, setEstimatedHours] = useState("");
+  const [priority, setPriority] = useState("Medium");
 
   async function loadData() {
     try {
@@ -34,11 +40,13 @@ export default function Tasks() {
   async function handleSubmit(e) {
     e.preventDefault();
     try {
-      await createTask({ title, description, due_date: dueDate, subject_id: subjectId });
+      await createTask({ title, description, due_date: dueDate, subject_id: subjectId, estimated_hours: estimatedHours, priority });
       setIsModalOpen(false);
       setTitle("");
       setDescription("");
       setDueDate("");
+      setEstimatedHours("");
+      setPriority("Medium");
       loadData();
     } catch (err) {
       alert("Erro ao criar tarefa");
@@ -60,6 +68,10 @@ export default function Tasks() {
     if (filter === 'all') return true;
     return t.status === filter;
   });
+
+  const totalPendingHours = tasks
+    .filter(t => t.status !== 'completed' && t.estimated_hours)
+    .reduce((acc, curr) => acc + parseFloat(curr.estimated_hours), 0);
 
   return (
     <div className="space-y-6">
@@ -87,6 +99,18 @@ export default function Tasks() {
         </div>
       </div>
 
+      {totalPendingHours > 0 && filter !== 'completed' && (
+        <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-xl p-4 flex items-center gap-3">
+          <div className="bg-indigo-100 dark:bg-indigo-800 p-2 rounded-lg">
+            <Clock className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+          </div>
+          <div>
+            <h3 className="text-indigo-900 dark:text-indigo-200 font-semibold text-sm">Esforço Total Pendente</h3>
+            <p className="text-indigo-700 dark:text-indigo-300 text-xs">Você precisa de aproximadamente <strong>{totalPendingHours.toFixed(1)} horas</strong> para limpar sua agenda atual de tarefas pendentes.</p>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         {filteredTasks.length === 0 ? (
           <p className="text-center text-gray-500 dark:text-gray-400 py-10">Nenhuma tarefa encontrada.</p>
@@ -100,24 +124,47 @@ export default function Tasks() {
 
                 <div>
                   <h3 className={`font-semibold text-lg ${task.status === 'completed' ? 'line-through text-gray-500 dark:text-gray-500' : 'text-gray-900 dark:text-white'}`}>{task.title}</h3>
-                  <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400 mt-1">
                     <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-md font-medium text-xs">
                       {task.subject_name || "Geral"}
                     </span>
                     {task.due_date && (
-                      <span className="flex items-center gap-1">
+                      <span className={`flex items-center gap-1 ${task.status !== 'completed' && new Date(task.due_date + 'T00:00:00') < new Date(new Date().setHours(0,0,0,0)) ? 'text-red-500 font-bold bg-red-50 dark:bg-red-900/20 px-2 rounded-md' : ''}`}>
                         <Calendar className="w-3 h-3" />
-                        {format(new Date(task.due_date), "dd 'de' MMMM", { locale: ptBR })}
+                        {task.status !== 'completed' && new Date(task.due_date + 'T00:00:00') < new Date(new Date().setHours(0,0,0,0)) ? 'Atrasada' : format(new Date(task.due_date + 'T12:00:00'), "dd 'de' MMMM", { locale: ptBR })}
                       </span>
+                    )}
+                    {task.estimated_hours && (
+                      <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
+                        <Clock className="w-3 h-3" />
+                        {task.estimated_hours}h
+                      </span>
+                    )}
+                    {task.priority && (
+                       <span className={`flex items-center gap-1 font-semibold text-xs ${task.priority === 'High' ? 'text-red-500' : task.priority === 'Medium' ? 'text-orange-500' : 'text-green-500'}`}>
+                         <AlertCircle className="w-3 h-3" />
+                         {task.priority === 'High' ? 'Alta' : task.priority === 'Medium' ? 'Média' : 'Baixa'}
+                       </span>
                     )}
                   </div>
                   {task.description && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{task.description}</p>}
                 </div>
               </div>
 
-              <button onClick={() => handleDelete(task.id)} className="text-gray-300 dark:text-gray-600 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100 transition-opacity">
-                <Trash className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                {task.status !== 'completed' && (
+                   <button 
+                     onClick={() => { startTimerForTask(task); navigate('/sessions'); }} 
+                     className="bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 p-2 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/50 transition-colors"
+                     title="Começar a Estudar (Cronômetro)"
+                   >
+                     <Play className="w-5 h-5 fill-current" />
+                   </button>
+                )}
+                <button onClick={() => handleDelete(task.id)} className="text-gray-300 dark:text-gray-600 hover:text-red-500 p-2 rounded-lg transition-colors">
+                  <Trash className="w-5 h-5" />
+                </button>
+              </div>
             </div>
           ))
         )}
@@ -165,6 +212,33 @@ export default function Tasks() {
                     type="date"
                     value={dueDate}
                     onChange={e => setDueDate(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prioridade</label>
+                  <select
+                    value={priority}
+                    onChange={e => setPriority(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"
+                  >
+                    <option value="Low">Baixa</option>
+                    <option value="Medium">Média</option>
+                    <option value="High">Alta</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Horas Estimadas</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    placeholder="Ex: 2.5"
+                    value={estimatedHours}
+                    onChange={e => setEstimatedHours(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"
                   />
                 </div>

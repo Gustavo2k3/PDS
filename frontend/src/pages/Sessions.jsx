@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getSessions, logSession, getSubjects, getRevisions, completeRevision } from "../api/api";
-import { Play, Pause, Square, Save, RotateCw, Check, Clock } from "lucide-react";
+import { getSessions, logSession, getSubjects, getRevisions, completeRevision, toggleTaskStatus } from "../api/api";
+import { Play, Pause, Square, Save, RotateCw, Check, Clock, Link as LinkIcon } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useTimer } from "../context/TimerContext";
@@ -11,7 +11,7 @@ export default function Sessions() {
     const [subjects, setSubjects] = useState([]);
 
     // Timer State (Global)
-    const { seconds, isTimerRunning, toggleTimer, resetTimer, stopTimer } = useTimer();
+    const { seconds, isTimerRunning, isCountdown, linkedTask, toggleTimer, resetTimer, stopTimer } = useTimer();
 
     // Form State
     const [selectedSubject, setSelectedSubject] = useState("");
@@ -30,9 +30,28 @@ export default function Sessions() {
         loadData();
     }, []);
 
+    // Prefill se tiver linked task
+    useEffect(() => {
+        if (linkedTask) {
+            setNotes(`Estudando para: ${linkedTask.title}`);
+            if (linkedTask.subject_id) {
+                setSelectedSubject(linkedTask.subject_id);
+            }
+        }
+    }, [linkedTask]);
+
     const stopAndSave = () => {
         stopTimer();
-        const minutes = Math.ceil(seconds / 60);
+        // Se isCountdown for true, o seconds inicial menos o final diria os gastos reais (ou se acabou é tudo).
+        // Para simplificar, vou mandar o q estipulou ou 1 min e ele edita.
+        let minutes;
+        if (isCountdown && linkedTask?.estimated_hours) {
+            const totalSecs = Math.floor(parseFloat(linkedTask.estimated_hours) * 3600);
+            const spent = totalSecs - seconds;
+            minutes = Math.max(1, Math.ceil(spent / 60));
+        } else {
+            minutes = Math.max(1, Math.ceil(seconds / 60));
+        }
         setManualDuration(minutes);
     }
 
@@ -42,11 +61,17 @@ export default function Sessions() {
 
         try {
             await logSession({ subject_id: selectedSubject, duration_minutes: duration, notes });
+            if (linkedTask && linkedTask.status !== 'completed') {
+                try {
+                    await toggleTaskStatus(linkedTask.id);
+                } catch(e) { console.error(e) }
+            }
+
             resetTimer();
             setManualDuration("");
             setNotes("");
             loadData();
-            alert("Sessão salva e revisões agendadas!");
+            alert("Sessão salva e revisões agendadas" + (linkedTask ? " (Tarefa marcada como concluída!)." : "!"));
         } catch (e) {
             alert("Erro ao salvar");
         }
@@ -75,7 +100,12 @@ export default function Sessions() {
                         <Clock size={120} />
                     </div>
 
-                    <h2 className="text-2xl font-medium mb-6 opacity-90">Cronômetro de Estudo</h2>
+                    <h2 className="text-2xl font-medium mb-2 opacity-90">{isCountdown ? "Cronômetro Decrescente" : "Cronômetro de Estudo"}</h2>
+                    {linkedTask && (
+                        <div className="bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-sm font-medium mb-4 flex items-center gap-2">
+                           <LinkIcon size={14} /> Atividade vinculada: {linkedTask.title}
+                        </div>
+                    )}
                     <div className="text-7xl font-mono font-bold tracking-wider mb-8 tabular-nums">
                         {formatTime(seconds)}
                     </div>

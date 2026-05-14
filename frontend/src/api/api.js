@@ -1,7 +1,10 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: "https://studytrack-api-demo.loca.lt",
+  headers: {
+    "Bypass-Tunnel-Reminder": "true"
+  }
 });
 
 // Interceptor para adicionar token em todas as requisições
@@ -61,6 +64,11 @@ export const createSubject = async (subject) => {
 
 export const deleteSubject = async (id) => {
   const res = await api.delete(`/subjects/${id}`);
+  return res.data;
+};
+
+export const toggleArchiveSubject = async (id) => {
+  const res = await api.patch(`/subjects/${id}/archive`);
   return res.data;
 };
 
