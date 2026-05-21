@@ -2,11 +2,9 @@ const db = require('./db/db');
 const bcrypt = require('bcryptjs');
 
 const users = [
-  { name: 'Carlos Silva', email: 'carlos.silva@universidade.edu.br', password: 'Senha@123' },
-  { name: 'Ana Santos', email: 'ana.santos@universidade.edu.br', password: 'Senha@123' },
-  { name: 'João Aluno', email: 'joao.aluno@universidade.edu.br', password: 'Senha@123' },
-  { name: 'Maria Aluna', email: 'maria.aluna@universidade.edu.br', password: 'Senha@123' },
-  { name: 'Pedro Aluno', email: 'pedro.aluno@universidade.edu.br', password: 'Senha@123' }
+  { name: 'Usuário Teste 1', email: 'usuarioteste@gmail.com', password: 'teste123*' },
+  { name: 'Usuário Teste 2', email: 'usuarioteste2@gmail.com', password: 'teste123*' },
+  { name: 'Usuário Teste 3', email: 'usuarioteste3@gmail.com', password: 'teste123*' }
 ];
 
 console.log("Iniciando criação de credenciais para a turma...");
