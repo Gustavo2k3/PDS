@@ -84,7 +84,7 @@ exports.getRevisions = (req, res) => {
     db.all(`SELECT revisions.*, subjects.name as subject_name 
             FROM revisions 
             JOIN subjects ON revisions.subject_id = subjects.id
-            WHERE revisions.user_id = ? AND completed = 0 ORDER BY scheduled_date ASC`, [userId], (err, rows) => {
+            WHERE revisions.user_id = ? AND completed = false ORDER BY scheduled_date ASC`, [userId], (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(rows);
     });
@@ -93,7 +93,7 @@ exports.getRevisions = (req, res) => {
 exports.completeRevision = (req, res) => {
     const { id } = req.params; // Revision ID
     const userId = req.user.id;
-    db.run("UPDATE revisions SET completed = 1 WHERE id = ? AND user_id = ?", [id, userId], (err) => {
+    db.run("UPDATE revisions SET completed = true WHERE id = ? AND user_id = ?", [id, userId], (err) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ success: true });
     });
@@ -119,7 +119,7 @@ exports.getDashboardStats = (req, res) => {
                 stats.goal = goalRow?.weekly_target_minutes || 0;
 
                 // 4. Pending Revisions Count
-                db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = 0", [userId], (err, revRow) => {
+                db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false", [userId], (err, revRow) => {
                     stats.pending_revisions = revRow?.count || 0;
 
                     res.json(stats);
