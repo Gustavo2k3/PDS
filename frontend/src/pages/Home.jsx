@@ -98,7 +98,7 @@ export default function Home() {
   // Prepara dados para o gráfico
   const chartData = stats?.by_subject?.map(s => ({
     name: s.name,
-    value: s.minutes,
+    value: Number(s.minutes),
     color: s.color || '#4F46E5'
   })) || [];
 
