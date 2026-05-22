@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://studytrack-pds.onrender.com"
+  baseURL: "https://pds-bx7k.onrender.com"
 });
 
 // Interceptor para adicionar token em todas as requisições
