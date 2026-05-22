@@ -111,7 +111,7 @@ exports.getDashboardStats = (req, res) => {
         stats.total_minutes = row?.total_minutes || 0;
 
         // 2. Study by Subject
-        db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name", [userId], (err, rows) => {
+        db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId], (err, rows) => {
             stats.by_subject = rows;
 
             // 3. Weekly Goal Progress
