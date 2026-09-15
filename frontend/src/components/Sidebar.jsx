@@ -9,7 +9,7 @@ export default function Sidebar() {
     const location = useLocation();
 
     const menuItems = [
-        { icon: LayoutDashboard, label: "Dashboard", path: "/home" },
+        { icon: LayoutDashboard, label: "Painel", path: "/home" },
         { icon: BookOpen, label: "Matérias", path: "/subjects" },
         { icon: CheckSquare, label: "Tarefas", path: "/tasks" },
         { icon: Clock, label: "Sessões", path: "/sessions" },
