@@ -130,15 +130,55 @@ export default function Home() {
           value={`${Math.floor((stats?.total_minutes || 0) / 60)}h ${(stats?.total_minutes || 0) % 60}min`}
           color="bg-blue-500"
         />
-        <StatsCard
-          icon={Target}
-          title="Progresso Semanal"
-          value={`${goalProgress}%`}
-          subText={`Meta: ${Math.floor(goalMinutes / 60)}h`}
-          color="bg-green-500"
-          onClick={() => setIsGoalModalOpen(true)}
-          actionIcon={Edit2}
-        />
+
+        {/* Card de Meta Semanal com Barra de Progresso e Ação Clara */}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-green-500 bg-opacity-10 dark:bg-opacity-20 text-green-600 dark:text-green-400">
+                <Target className="w-5 h-5 text-green-500" />
+              </div>
+              <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Meta Semanal</span>
+            </div>
+            <button
+              onClick={() => setIsGoalModalOpen(true)}
+              className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-colors flex items-center gap-1"
+              title="Ajustar meta de horas semanais"
+            >
+              <Edit2 className="w-3.5 h-3.5" /> Ajustar
+            </button>
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between mt-1">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
+                {Math.floor((stats?.total_minutes || 0) / 60)}h {(stats?.total_minutes || 0) % 60}min
+                <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1.5">
+                  / {Math.floor(goalMinutes / 60)}h
+                </span>
+              </h3>
+              {goalProgress >= 100 ? (
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Batida! ({goalProgress}%)
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  {goalProgress}%
+                </span>
+              )}
+            </div>
+
+            {/* Barra de Progresso */}
+            <div className="w-full bg-gray-100 dark:bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  goalProgress >= 100 ? "bg-emerald-500" : "bg-green-500"
+                }`}
+                style={{ width: `${Math.min(100, goalProgress)}%` }}
+              />
+            </div>
+          </div>
+        </div>
         <StatsCard
           icon={AlertCircle}
           title="Revisões Pendentes"
