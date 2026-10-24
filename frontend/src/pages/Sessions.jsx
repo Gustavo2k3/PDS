@@ -22,7 +22,11 @@ export default function Sessions() {
         const [sessData, subData, revData] = await Promise.all([getSessions(), getSubjects(), getRevisions()]);
         setSessions(sessData);
         setSubjects(subData);
-        setRevisions(revData);
+        // RF-007: Exibir estritamente revisões com data agendada menor ou igual à data de hoje
+        const todayEnd = new Date();
+        todayEnd.setHours(23, 59, 59, 999);
+        const filteredRevisions = (revData || []).filter(r => !r.completed && new Date(r.scheduled_date) <= todayEnd);
+        setRevisions(filteredRevisions);
         if (subData.length > 0 && !selectedSubject) setSelectedSubject(subData[0].id);
     }
 
@@ -42,22 +46,30 @@ export default function Sessions() {
 
     const stopAndSave = () => {
         stopTimer();
-        // Se isCountdown for true, o seconds inicial menos o final diria os gastos reais (ou se acabou é tudo).
-        // Para simplificar, vou mandar o q estipulou ou 1 min e ele edita.
-        let minutes;
+        let totalElapsedSeconds = seconds;
         if (isCountdown && linkedTask?.estimated_hours) {
             const totalSecs = Math.floor(parseFloat(linkedTask.estimated_hours) * 3600);
-            const spent = totalSecs - seconds;
-            minutes = Math.max(1, Math.ceil(spent / 60));
-        } else {
-            minutes = Math.max(1, Math.ceil(seconds / 60));
+            totalElapsedSeconds = totalSecs - seconds;
         }
+
+        // RN-004: Sessões com duração inferior a 1 minuto (60 segundos) devem ser desconsideradas pelo sistema
+        if (totalElapsedSeconds < 60) {
+            alert("Atenção (RN-004): Sessões com duração inferior a 1 minuto são desconsideradas e não geram histórico nem revisões.");
+            resetTimer();
+            setManualDuration("");
+            return;
+        }
+
+        const minutes = Math.floor(totalElapsedSeconds / 60);
         setManualDuration(minutes);
     }
 
     const handleSaveSession = async () => {
         const duration = parseInt(manualDuration);
-        if (!duration || !selectedSubject) return alert("Preencha matéria e duração.");
+        if (!selectedSubject) return alert("Selecione a matéria.");
+        if (!duration || isNaN(duration) || duration < 1) {
+            return alert("Atenção (RN-004): Sessões com duração inferior a 1 minuto são desconsideradas e não podem ser registradas.");
+        }
 
         try {
             await logSession({ subject_id: selectedSubject, duration_minutes: duration, notes });
@@ -73,7 +85,7 @@ export default function Sessions() {
             loadData();
             alert("Sessão salva e revisões agendadas" + (linkedTask ? " (Tarefa marcada como concluída!)." : "!"));
         } catch (e) {
-            alert("Erro ao salvar");
+            alert(e.response?.data?.error || "Erro ao salvar sessão.");
         }
     }
 

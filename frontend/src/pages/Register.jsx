@@ -23,7 +23,16 @@ export default function Register() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-600 to-indigo-500 p-4 transition-colors">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 to-indigo-500 p-4 transition-colors">
+            {/* Logo do StudyTrack */}
+            <div className="mb-6 flex flex-col items-center">
+                <img
+                    src="/logo.png"
+                    alt="StudyTrack Logo"
+                    className="w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-300"
+                />
+            </div>
+
             <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur rounded-2xl shadow-2xl p-8 w-full max-w-md">
                 <div className="text-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Crie sua conta</h1>

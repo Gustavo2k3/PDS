@@ -13,21 +13,28 @@
 :root {
     --background: #f3f4f6;
     --text-primary: #111827;
+    color-scheme: light;
 }
 
 html.dark {
-    --background: #030712;
+    --background: #111827;
     --text-primary: #f9fafb;
+    color-scheme: dark;
+    background-color: #111827;
+    color: #f9fafb;
 }
 
 body {
-    @apply bg-gray-50 text-gray-900;
+    background-color: #f9fafb;
+    color: #111827;
     font-family: 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
 }
 
 html.dark body {
-    @apply bg-gray-900 text-gray-100;
+    background-color: #111827;
+    color: #f9fafb;
 }
 
 /* Glassmorphism utilities */
@@ -61,6 +68,25 @@ html.dark body {
     border-radius: 4px;
 }
 
+html.dark ::-webkit-scrollbar-thumb {
+    background: #374151;
+}
+
 ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fadeIn {
+    animation: fadeIn 0.2s ease-out;
 }

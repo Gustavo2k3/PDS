@@ -22,7 +22,8 @@ export function AuthProvider({ children }) {
             localStorage.setItem('user', JSON.stringify(data));
             return { success: true };
         } catch (error) {
-            return { success: false, error: error.error || 'Erro ao logar' };
+            const errorMsg = error.response?.data?.message || error.response?.data?.error || 'E-mail ou senha incorretos';
+            return { success: false, error: errorMsg };
         }
     };
 
@@ -33,7 +34,8 @@ export function AuthProvider({ children }) {
             localStorage.setItem('user', JSON.stringify(data));
             return { success: true };
         } catch (error) {
-            return { success: false, error: error.error || 'Erro ao registrar' };
+            const errorMsg = error.response?.data?.message || error.response?.data?.error || 'Erro ao registrar conta';
+            return { success: false, error: errorMsg };
         }
     }
 

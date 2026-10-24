@@ -17,9 +17,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+    const isAuthRoute = error.config?.url?.includes("/users/login") || error.config?.url?.includes("/users/register");
+    if (error.response && (error.response.status === 401 || error.response.status === 403) && !isAuthRoute) {
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
     }
     return Promise.reject(error);
   }
@@ -56,6 +59,11 @@ export const getSubjects = async () => {
 
 export const createSubject = async (subject) => {
   const res = await api.post("/subjects", subject);
+  return res.data;
+};
+
+export const updateSubject = async (id, subject) => {
+  const res = await api.put(`/subjects/${id}`, subject);
   return res.data;
 };
 

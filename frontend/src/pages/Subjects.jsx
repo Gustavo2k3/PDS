@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { getSubjects, createSubject, deleteSubject, toggleArchiveSubject } from "../api/api";
-import { Plus, Trash, Book, X, Archive, ArchiveRestore, Tag } from "lucide-react";
+import { getSubjects, createSubject, updateSubject, deleteSubject, toggleArchiveSubject } from "../api/api";
+import { Plus, Trash, Book, X, Archive, ArchiveRestore, Tag, Edit2 } from "lucide-react";
 
 export default function Subjects() {
   const [subjects, setSubjects] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState(null);
   const [viewFilter, setViewFilter] = useState("active");
 
   // Form state
@@ -26,30 +27,56 @@ export default function Subjects() {
     loadSubjects();
   }, []);
 
+  function handleOpenCreateModal() {
+    setEditingSubject(null);
+    setName("");
+    setDescription("");
+    setColor("#4F46E5");
+    setTags("");
+    setIsModalOpen(true);
+  }
+
+  function handleOpenEditModal(subject) {
+    setEditingSubject(subject);
+    setName(subject.name || "");
+    setDescription(subject.description || "");
+    setColor(subject.color || "#4F46E5");
+    setTags(subject.tags || "");
+    setIsModalOpen(true);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!name.trim()) return;
 
     try {
-      await createSubject({ name, description, color, tags });
+      if (editingSubject) {
+        await updateSubject(editingSubject.id, { name, description, color, tags });
+      } else {
+        await createSubject({ name, description, color, tags });
+      }
       setIsModalOpen(false);
+      setEditingSubject(null);
       setName("");
       setDescription("");
       setColor("#4F46E5");
       setTags("");
       loadSubjects();
     } catch (err) {
-      alert("Erro ao criar matéria");
+      alert(editingSubject ? "Erro ao atualizar matéria" : "Erro ao criar matéria");
     }
   }
 
   async function handleDelete(id) {
-    if (!confirm("Tem certeza? Isso apagará todas as tarefas e sessões desta matéria.")) return;
+    if (!confirm("Tem certeza que deseja excluir esta matéria? Caso possua sessões registradas, ela será arquivada para preservar o histórico acadêmico (RN-003).")) return;
     try {
-      await deleteSubject(id);
+      const res = await deleteSubject(id);
+      if (res && res.archived) {
+        alert(res.message || "A matéria possui sessões registradas e foi automaticamente arquivada conforme regra RN-003.");
+      }
       loadSubjects();
     } catch (err) {
-      alert("Erro ao excluir");
+      alert("Erro ao excluir ou arquivar matéria");
     }
   }
 
@@ -89,7 +116,7 @@ export default function Subjects() {
             </button>
           </div>
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={handleOpenCreateModal}
             className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 font-medium transition-colors shadow-lg shadow-indigo-500/20"
           >
             <Plus className="w-5 h-5" /> Nova Matéria
@@ -113,7 +140,14 @@ export default function Subjects() {
 
               <div className="flex justify-between items-start mb-4">
                 <h3 className="text-xl font-bold text-gray-900 dark:text-white">{s.name}</h3>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => handleOpenEditModal(s)}
+                    className="text-gray-400 hover:text-indigo-500 transition-colors bg-white dark:bg-gray-800 rounded-full p-1"
+                    title="Editar Matéria (RF-002)"
+                  >
+                    <Edit2 className="w-5 h-5" />
+                  </button>
                   <button
                     onClick={() => handleToggleArchive(s.id)}
                     className="text-gray-400 hover:text-indigo-500 transition-colors bg-white dark:bg-gray-800 rounded-full p-1"
@@ -148,19 +182,29 @@ export default function Subjects() {
                 <span className="text-xs font-medium px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300">
                   ID: {s.id}
                 </span>
+                {s.is_archived === 1 && (
+                  <span className="text-xs font-medium px-2 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded-lg">
+                    Arquivada (Histórico preservado)
+                  </span>
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Modal Criar Matéria */}
+      {/* Modal Criar / Editar Matéria */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-gray-100 dark:border-gray-700">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Nova Matéria</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                {editingSubject ? "Editar Matéria" : "Nova Matéria"}
+              </h2>
+              <button 
+                onClick={() => { setIsModalOpen(false); setEditingSubject(null); }} 
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              >
                 <X className="w-6 h-6" />
               </button>
             </div>
@@ -211,8 +255,8 @@ export default function Subjects() {
                 </div>
               </div>
 
-              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors">
-                Salvar Matéria
+              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-500/20">
+                {editingSubject ? "Salvar Alterações" : "Salvar Matéria"}
               </button>
             </form>
           </div>

@@ -188,7 +188,7 @@ export default function Home() {
         <StatsCard
           icon={BookOpen}
           title="Matérias Ativas"
-          value={stats?.by_subject?.length || 0}
+          value={stats?.active_subjects !== undefined ? stats.active_subjects : (stats?.by_subject?.length || 0)}
           color="bg-indigo-500"
         />
       </div>

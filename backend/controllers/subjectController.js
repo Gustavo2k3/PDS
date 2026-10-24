@@ -24,14 +24,51 @@ exports.createSubject = (req, res) => {
   );
 };
 
+exports.updateSubject = (req, res) => {
+  const { id } = req.params;
+  const userId = req.user.id;
+  const { name, description, color, tags } = req.body;
+
+  if (!name) return res.status(400).json({ error: "Nome da matéria é obrigatório." });
+
+  db.run(
+    "UPDATE subjects SET name = ?, description = ?, color = ?, tags = ? WHERE id = ? AND user_id = ?",
+    [name, description, color || '#4F46E5', tags || '', id, userId],
+    function (err) {
+      if (err) return res.status(500).json({ error: err.message });
+      if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
+      res.json({ success: true, id, name, description, color, tags });
+    }
+  );
+};
+
 exports.deleteSubject = (req, res) => {
   const { id } = req.params;
   const userId = req.user.id;
 
-  db.run("DELETE FROM subjects WHERE id = ? AND user_id = ?", [id, userId], function (err) {
+  // Conforme a regra RN-003 (Soft Delete Histórico):
+  // Matérias com registros em sessões de estudo não devem ser excluídas fisicamente.
+  // O sistema aplicará arquivamento/inativação (is_archived = 1) para preservar o histórico.
+  db.get("SELECT COUNT(*) as sessionCount FROM study_sessions WHERE subject_id = ? AND user_id = ?", [id, userId], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
-    if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
-    res.json({ success: true, message: "Matéria excluída com sucesso!" });
+
+    if (row && Number(row.sessionCount) > 0) {
+      db.run("UPDATE subjects SET is_archived = 1 WHERE id = ? AND user_id = ?", [id, userId], function (updateErr) {
+        if (updateErr) return res.status(500).json({ error: updateErr.message });
+        return res.json({
+          success: true,
+          archived: true,
+          message: "A matéria possui sessões registradas e foi automaticamente arquivada para preservar o histórico acadêmico (RN-003)."
+        });
+      });
+      return;
+    }
+
+    db.run("DELETE FROM subjects WHERE id = ? AND user_id = ?", [id, userId], function (deleteErr) {
+      if (deleteErr) return res.status(500).json({ error: deleteErr.message });
+      if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
+      res.json({ success: true, archived: false, message: "Matéria excluída com sucesso!" });
+    });
   });
 };
 

@@ -11,24 +11,31 @@ exports.logSession = (req, res) => {
     const { subject_id, duration_minutes, notes, date } = req.body;
     const userId = req.user.id;
 
-    if (!subject_id || !duration_minutes) return res.status(400).json({ error: "Matéria e duração são obrigatórios" });
+    if (!subject_id || duration_minutes === undefined || duration_minutes === null) {
+        return res.status(400).json({ error: "Matéria e duração são obrigatórios" });
+    }
+
+    const durationNum = parseInt(duration_minutes);
+    // RN-004: Tempo Mínimo de Registro (sessões < 1 min são descartadas e não geram histórico nem revisões)
+    if (isNaN(durationNum) || durationNum < 1) {
+        return res.status(400).json({ error: "Sessões com duração inferior a 1 minuto são desconsideradas (RN-004)." });
+    }
 
     const sessionDate = date || new Date().toISOString();
 
     db.run(
         "INSERT INTO study_sessions (user_id, subject_id, duration_minutes, date, notes) VALUES (?, ?, ?, ?, ?)",
-        [userId, subject_id, duration_minutes, sessionDate, notes],
+        [userId, subject_id, durationNum, sessionDate, notes],
         function (err) {
             if (err) return res.status(500).json({ error: err.message });
 
-            // Trigger automatic revisions logic here
-            // Ex: Agendar revisões para 1 dia, 7 dias e 30 dias depois
+            // Trigger automatic revisions logic here (RF-006: 1, 7 e 30 dias depois)
             const revisionsConf = [1, 7, 30];
             revisionsConf.forEach(days => {
                 const revDate = new Date();
                 revDate.setDate(revDate.getDate() + days);
                 db.run("INSERT INTO revisions (user_id, subject_id, topic, scheduled_date) VALUES (?, ?, ?, ?)",
-                    [userId, subject_id, notes ? `Revisão: ${notes}` : 'Revisão automátida', revDate.toISOString()]
+                    [userId, subject_id, notes ? `Revisão: ${notes}` : 'Revisão automática', revDate.toISOString()]
                 );
             });
 
@@ -52,7 +59,6 @@ exports.getSessions = (req, res) => {
 exports.setGoal = (req, res) => {
     const { weekly_target_minutes } = req.body;
     const userId = req.user.id;
-    // Verifica se já tem meta para a semana atual (simplificado: 1 meta por usuário por enquanto, update se existir)
 
     db.get("SELECT id FROM goals WHERE user_id = ?", [userId], (err, row) => {
         if (row) {
@@ -76,15 +82,23 @@ exports.getGoal = (req, res) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(row || { weekly_target_minutes: 0 });
     });
-}
+};
 
 // --- Revisões ---
 exports.getRevisions = (req, res) => {
     const userId = req.user.id;
+    // RF-007: Apresentar apenas revisões agendadas que estejam pendentes para a data atual ou anteriores (atrasadas)
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+    const todayIso = todayEnd.toISOString();
+
     db.all(`SELECT revisions.*, subjects.name as subject_name 
             FROM revisions 
             JOIN subjects ON revisions.subject_id = subjects.id
-            WHERE revisions.user_id = ? AND completed = false ORDER BY scheduled_date ASC`, [userId], (err, rows) => {
+            WHERE revisions.user_id = ? 
+              AND revisions.completed = false 
+              AND revisions.scheduled_date <= ?
+            ORDER BY revisions.scheduled_date ASC`, [userId, todayIso], (err, rows) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json(rows);
     });
@@ -104,25 +118,32 @@ exports.getDashboardStats = (req, res) => {
     const userId = req.user.id;
     const stats = {};
 
-    // Promise chain ou async/await seria melhor, mas callback hell é classico do sqlite driver puro.
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+    const todayIso = todayEnd.toISOString();
 
     // 1. Total Study Time
     db.get("SELECT SUM(duration_minutes) as total_minutes FROM study_sessions WHERE user_id = ?", [userId], (err, row) => {
-        stats.total_minutes = row?.total_minutes || 0;
+        stats.total_minutes = row?.total_minutes ? Number(row.total_minutes) : 0;
 
-        // 2. Study by Subject
+        // 2. Study by Subject (para o gráfico e relatório)
         db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId], (err, rows) => {
-            stats.by_subject = rows;
+            stats.by_subject = (rows || []).map(r => ({ ...r, minutes: Number(r.minutes) }));
 
             // 3. Weekly Goal Progress
             db.get("SELECT weekly_target_minutes FROM goals WHERE user_id = ?", [userId], (err, goalRow) => {
-                stats.goal = goalRow?.weekly_target_minutes || 0;
+                stats.goal = goalRow?.weekly_target_minutes ? Number(goalRow.weekly_target_minutes) : 0;
 
-                // 4. Pending Revisions Count
-                db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false", [userId], (err, revRow) => {
-                    stats.pending_revisions = revRow?.count || 0;
+                // 4. Pending Revisions Count (apenas com data <= hoje, conforme RF-007)
+                db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false AND scheduled_date <= ?", [userId, todayIso], (err, revRow) => {
+                    stats.pending_revisions = revRow?.count ? Number(revRow.count) : 0;
 
-                    res.json(stats);
+                    // 5. Active Subjects Count (contagem real de matérias ativas não arquivadas, conforme RF-008)
+                    db.get("SELECT COUNT(*) as count FROM subjects WHERE user_id = ? AND is_archived = 0", [userId], (err, subRow) => {
+                        stats.active_subjects = subRow?.count ? Number(subRow.count) : 0;
+
+                        res.json(stats);
+                    });
                 });
             });
         });
