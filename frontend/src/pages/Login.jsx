@@ -28,7 +28,7 @@ export default function Login() {
                 <img
                     src="/logo.png"
                     alt="StudyTrack Logo"
-                    className="w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-300"
+                    className="w-24 h-auto md:w-28 object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-300 select-none"
                 />
             </div>
 
