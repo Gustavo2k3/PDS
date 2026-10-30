@@ -1,0 +1,353 @@
+
+=== PAGE 1 ===
+ESPECIFICAÇÃO DE REQUISITOS DE SOFTWARE (ERS) 
+Ovyu — O futuro das suas informações de saúde em um só lugar. 
+Versão 1.0 | Data: 20/10/2026 
+Autor: Gabriel Ribeiro Miranda Fagundes 
+ 
+=== PAGE 2 ===
+1. INTRODUÇÃO 
+1.1 Finalidade e Objetivo do Documento 
+Este documento especifica os requisitos funcionais, requisitos não funcionais, regras de 
+negócio e interfaces previstas para o MVP do Ovyu. Seu objetivo é estabelecer uma referência 
+clara, verificável e rastreável para implementação e para elaboração dos casos de teste da 
+disciplina de Teste de Software. 
+A inclusão de um requisito define o escopo acordado, mas não significa que a funcionalidade já 
+esteja implementada ou validada. 
+1.2 Escopo do Sistema 
+O Ovyu é um aplicativo móvel Android de finalidade acadêmica destinado a permitir que um 
+paciente organize localmente informações pessoais básicas de saúde. O MVP prevê cadastro e 
+autenticação local, manutenção de sessão, consulta e atualização de dados básicos do perfil, 
+navegação entre as áreas principais e manutenção de registros de consultas, exames, 
+medicamentos e sintomas. 
+1.3 Definições, Acrônimos e Abreviaturas 
+Android: plataforma móvel de execução do aplicativo. 
+CRUD: criação, consulta, atualização e exclusão de registros. 
+DAO: Data Access Object, componente de acesso aos dados utilizado pelo Room. 
+MVP: Minimum Viable Product, ou Produto Mínimo Viável. 
+Room: biblioteca Android de persistência estruturada sobre SQLite. 
+DataStore: biblioteca Android para armazenamento local de dados simples, como o estado da 
+sessão. 
+Jetpack Compose: toolkit declarativo para construção de interfaces Android. 
+ViewModel: componente que mantém e disponibiliza estado para a interface. 
+Repository: camada que centraliza o acesso a dados e operações. 
+paciente_id: identificador que associa registros de saúde ao paciente proprietário. 
+1.4 Visão Geral do Documento 
+A Seção 2 apresenta contexto, usuários e restrições gerais. A Seção 3 define requisitos 
+funcionais. A Seção 4 descreve requisitos não funcionais e critérios de aceite. A Seção 5 
+registra regras de negócio. A Seção 6 descreve casos de uso, interfaces e dependências de 
+software. A Seção 7 mantém o controle de aprovação e revisões. 
+2. DESCRIÇÃO GERAL 
+2.1 Perspectiva do Produto 
+O Ovyu é um aplicativo Android independente para uso acadêmico, com persistência local no 
+dispositivo. A interface será construída com Kotlin e Jetpack Compose; a persistência 
+estruturada será realizada por Room/SQLite; e o estado da sessão deverá ser mantido por 
+=== PAGE 3 ===
+DataStore. A arquitetura planejada separa interface, estado de apresentação, regras de acesso 
+e persistência por meio de componentes Compose, ViewModels, repositórios e DAOs. 
+O aplicativo não depende de servidor remoto para as funcionalidades previstas. A 
+disponibilidade dos dados depende da instalação local e da integridade do armazenamento do 
+dispositivo. 
+2.2 Funções do Produto (Resumo de Alto Nível) 
+1. Criar conta local de paciente e autenticar por e-mail e senha. 
+2. Manter e encerrar a sessão local do paciente autenticado. 
+3. Exibir a tela inicial e permitir navegação entre Início, Saúde e Perfil. 
+4. Consultar e atualizar dados básicos do perfil. 
+5. Cadastrar, listar, editar e excluir consultas. 
+8. Cadastrar e consultar sintomas associados ao paciente. 
+9. Exibir mensagens de validação, erro, carregamento e ausência de registros. 
+2.3 Perfil dos Usuários 
+Usuário principal: paciente que utiliza o aplicativo para registrar e consultar suas próprias 
+informações básicas de saúde. Espera-se familiaridade básica com aplicativos móveis e 
+preenchimento de formulários. 
+Usuário de demonstração/teste: integrante do grupo ou avaliador acadêmico que utiliza dados 
+fictícios para verificar requisitos. Não há perfil administrativo ou profissional de saúde no 
+escopo. 
+2.4 Restrições Gerais 
+RG-01 — A aplicação deve ser desenvolvida para Android, utilizando Kotlin e Jetpack 
+Compose. 
+RG-02 — Os dados estruturados devem ser armazenados localmente com Room/SQLite. 
+RG-03 — O estado da sessão deverá ser armazenado localmente por DataStore. 
+RG-04 — Os registros de saúde devem estar associados ao identificador do paciente e não 
+podem ser apresentados a outra conta autenticada. 
+RG-06 — A demonstração acadêmica deve utilizar dados fictícios. O MVP não deve ser tratado 
+como sistema clínico de produção. 
+RG-07 — Serviços remotos, sincronização em nuvem e APIs de terceiros não fazem parte 
+desta versão. 
+2.5 Suposições e Dependências 
+Supõe-se que o usuário possua dispositivo ou emulador Android compatível com a 
+configuração do projeto e que o aplicativo possa utilizar o armazenamento privado da 
+aplicação. 
+=== PAGE 4 ===
+A persistência depende da configuração correta do Room, das entidades, dos DAOs e da 
+instanciação do banco. O gerenciamento da sessão depende da inclusão e integração do 
+DataStore. 
+Estado conhecido do projeto: a estrutura inicial de OvyuDatabase e componentes de 
+paciente/sintomas foi iniciada; a instanciação do banco ainda não foi executada e o 
+SessionManager permanece como etapa de implementação. Os requisitos seguintes 
+descrevem o comportamento esperado e devem ser verificados contra o código final. 
+3. REQUISITOS FUNCIONAIS (RF) 
+Os requisitos funcionais descrevem comportamentos observáveis do MVP. A prioridade indica 
+importância para a demonstração mínima, não o estado de implementação. 
+ID Nome do 
+requisito 
+Descrição detalhada Prioridade 
+RF-
+001 
+Cadastrar 
+paciente 
+Permitir criar conta local informando os campos básicos do 
+cadastro, incluindo e-mail e senha. Validar campos 
+obrigatórios, rejeitar e-mail inválido e impedir e-mail 
+duplicado após normalização. Em cadastro válido, persistir 
+os dados e apresentar confirmação ou encaminhar ao fluxo 
+de autenticação definido na interface. 
+Alta 
+RF-
+002 
+Autenticar 
+paciente 
+Permitir autenticação por e-mail e senha. Normalizar o e-
+mail antes da verificação. Credenciais válidas identificam o 
+paciente e liberam acesso às áreas internas; credenciais 
+inválidas devem ser rejeitadas com mensagem clara que 
+não revele qual campo falhou. 
+Alta 
+RF-
+003 
+Manter e 
+encerrar 
+sessão 
+Após autenticação, armazenar localmente a informação 
+mínima para identificar a sessão. Ao reabrir o app, 
+recuperar sessão válida ou apresentar login quando não 
+houver sessão. Disponibilizar ação de logout que remova o 
+estado persistido e retorne ao login. 
+Alta 
+RF-
+004 
+Exibir tela 
+inicial e 
+navegação 
+Apresentar tela inicial após autenticação e permitir 
+navegação entre Início, Saúde e Perfil. A navegação deve 
+manter o contexto da conta autenticada e bloquear áreas 
+internas após logout. 
+Alta 
+RF-
+005 
+Consultar e 
+atualizar 
+perfil 
+Exibir os dados básicos do paciente autenticado e permitir 
+atualizar campos editáveis definidos no formulário. Validar, 
+persistir e exibir as alterações ao reabrir o perfil. 
+Média 
+RF-
+006 
+Gerenciar 
+consultas 
+Permitir cadastrar, listar, visualizar, editar e excluir 
+consultas do paciente autenticado. Armazenar no mínimo 
+identificação/título e data; campos adicionais só serão 
+obrigatórios se estiverem no formulário aprovado. A lista 
+deve refletir alterações persistidas. 
+Alta 
+RF-
+009 
+Registrar e 
+consultar 
+sintomas 
+Permitir cadastrar e consultar sintomas do paciente 
+autenticado. Cada registro deve estar vinculado ao 
+patient_id. Validar os campos obrigatórios da tela. Não 
+interpretar sintomas nem fornecer diagnóstico ou 
+recomendação clínica. 
+Alta 
+=== PAGE 5 ===
+RF-
+010 
+Exibir 
+estados e 
+mensagens 
+Apresentar mensagens compreensíveis para validação, 
+falhas, carregamento e listas vazias. Quando não houver 
+itens, informar a ausência de registros e, quando aplicável, 
+oferecer acesso ao cadastro. 
+Média 
+4. REQUISITOS NÃO FUNCIONAIS (RNF) 
+ID Categoria Descrição do requisito / critério de aceite 
+RNF-
+002 
+Privacidade e 
+isolamento 
+Cada registro de saúde deve pertencer a um paciente e as 
+consultas devem filtrar pelo identificador autenticado. Aceite: 
+registros de um paciente não aparecem na sessão de outro. 
+RNF-
+003 
+Persistência Dados devem permanecer após fechar e reabrir o app, desde que 
+não sejam apagados os dados da aplicação e a gravação tenha 
+sido concluída. Aceite: cadastrar, fechar, reabrir e consultar os 
+mesmos registros. 
+RNF-
+004 
+Usabilidade Formulários devem apresentar rótulos claros, indicar campos 
+obrigatórios e fornecer mensagens de validação compreensíveis. 
+Aceite: o usuário identifica o motivo de uma submissão inválida. 
+RNF-
+005 
+Manutenibilidade Separar responsabilidades entre Compose, ViewModel, repositórios 
+e Room/DAO. Aceite: telas não executam diretamente consultas 
+SQL nem concentram toda a lógica de persistência. 
+RNF-
+006 
+Compatibilidade Compilar e executar no emulador/dispositivo Android definido pelo 
+projeto. A versão mínima deve corresponder ao minSdk 
+configurado. Aceite: instalação e abertura sem encerramento 
+inesperado no ambiente de avaliação. 
+RNF-
+007 
+Desempenho 
+percebido 
+Operações locais comuns de consulta e gravação devem concluir 
+sem bloqueio prolongado da interface. Como não foi definido limite 
+numérico, registrar medições nos testes sem presumir previamente 
+um tempo de aceite. 
+RNF-
+008 
+Tratamento de 
+falhas 
+Falhas de validação ou persistência não devem encerrar 
+inesperadamente o app e devem gerar mensagem compreensível. 
+Aceite: entradas inválidas e falhas controladas não causam crash 
+nem exibem dados técnicos sensíveis. 
+RNF-
+009 
+Uso acadêmico Utilizar dados fictícios e não apresentar o MVP como sistema 
+clínico pronto para uso real. Aceite: o roteiro de demonstração não 
+utiliza dados pessoais ou médicos reais. 
+5. REGRAS DE NEGÓCIO (RN) 
+ID Regra Detalhamento 
+RN-
+001 
+Unicidade do e-
+mail 
+Cada conta deve possuir e-mail único após a normalização. 
+Tentativas de cadastro duplicado devem ser rejeitadas. 
+RN-
+002 
+Normalização 
+de e-mail 
+Antes de cadastrar ou autenticar, remover espaços no início e no 
+fim e aplicar consistentemente a normalização de caixa definida 
+na implementação. 
+RN-
+003 
+Credenciais 
+válidas 
+Somente a combinação de e-mail e senha correspondente a uma 
+conta cadastrada pode iniciar sessão autenticada. 
+RN- Propriedade Todo registro de consulta, exame, medicamento ou sintoma deve 
+=== PAGE 6 ===
+004 dos registros estar vinculado ao patient_id do paciente autenticado. 
+RN-
+005 
+Isolamento 
+entre pacientes 
+Listagem, consulta, edição e exclusão devem considerar o 
+paciente_id autenticado; não exibir nem modificar registros de 
+outro paciente. 
+RN-
+006 
+Acesso às 
+áreas internas 
+Início, Saúde e Perfil só podem ser acessados quando existir 
+sessão autenticada válida. 
+RN-
+007 
+Encerramento 
+da sessão 
+No logout, remover o identificador de sessão persistido; a próxima 
+abertura deve exigir autenticação. 
+RN-
+008 
+Dados locais Os dados do MVP permanecem no armazenamento local e não 
+são enviados a serviços remotos. 
+RN-
+009 
+Escopo clínico Os registros servem para organização pessoal; o sistema não 
+deve gerar diagnóstico, prescrição ou recomendação clínica. 
+6. CASOS DE USO E INTERFACES 
+6.1 Diagramas de Casos de Uso 
+O diagrama abaixo mostra os atores e os casos de uso do Ovyu. O Médico é o ator principal. O 
+Paciente participa do registro do consentimento, e o serviço de reconhecimento de fala do 
+Android é um sistema externo usado na transcrição. 
+ 
+6.2 Especificação textual dos casos de uso 
+UC-01 — Cadastrar paciente 
+
+=== PAGE 7 ===
+Ator: visitante. Pré-condição: não existir conta com o e-mail normalizado informado. Fluxo: abrir 
+cadastro; preencher campos; submeter; validar; persistir conta; exibir confirmação. Exceções: 
+campo obrigatório ausente, e-mail inválido ou duplicado; informar erro e não criar conta. 
+UC-02 — Autenticar paciente 
+Ator: paciente cadastrado. Pré-condição: conta local existente. Fluxo: informar e-mail e senha; 
+validar; criar sessão; abrir tela inicial. Exceção: credenciais inválidas; negar acesso e exibir 
+mensagem genérica. 
+UC-03 — Encerrar sessão 
+Ator: paciente autenticado. Fluxo: acionar sair; remover sessão local; retornar ao login. Pós-
+condição: áreas internas exigem nova autenticação. 
+UC-04 — Manter registro de saúde 
+Ator: paciente autenticado. Pré-condição: sessão válida. Fluxo: abrir seção; criar ou selecionar 
+registro; preencher/alterar dados; salvar; atualizar lista. Exceções: dados inválidos ou falha de 
+persistência; informar erro e não indicar sucesso. 
+UC-05 — Consultar perfil 
+Ator: paciente autenticado. Fluxo: abrir Perfil; consultar dados; editar campos permitidos; salvar; 
+visualizar dados atualizados. 
+6.3 Requisitos de Interface com o Usuário (Mockups/Wireframes) 
+As interfaces previstas são Login/Cadastro, Início, Saúde (listas e formulários de consultas, 
+exames, medicamentos e sintomas) e Perfil. Devem manter identidade visual consistente, 
+rótulos claros, validação dos campos obrigatórios e mensagens para carregamento, erro e 
+ausência de dados. 
+ 
+ 
+LOGIN E CADASTRO 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+=== PAGE 8 ===
+TELA INICIAL E NAVEGAÇÃO 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+REGISTROS DE SAÚDE 
+ 
+ 
+ 
+ 
+ 
+6.4 Interfaces de Hardware e Software (APIs de terceiros) 
+Hardware: dispositivo físico ou emulador Android compatível. Software: Android, Kotlin, Jetpack 
+Compose, Room/SQLite e DataStore. A persistência utiliza o armazenamento privado da 
+aplicação. Não há APIs de terceiros, serviços web, backend remoto ou integração hospitalar no 
+escopo. 
+7. APROVAÇÃO E CONTROLE DE REVISÕES 
+O documento deve ser revisado pelos integrantes e pela orientação antes da submissão. 
+Preencher os campos conforme o procedimento da disciplina. 
+Versão Data Autor Descrição das alterações 
+1.0 20/10/2026 Gabriel Ribeiro Versão inicial da ERS para o MVP do Ovyu. 
+
+=== PAGE 9 ===
+Aprovação dos integrantes: Aprovado! 
+ 
+Link do repositório: https://github.com/ogabrielfagundes/Ovyu 
