@@ -19,7 +19,9 @@ api.interceptors.response.use(
   (error) => {
     const isAuthRoute = error.config?.url?.includes("/users/login") || 
                         error.config?.url?.includes("/users/register") || 
-                        error.config?.url?.includes("/users/verify");
+                        error.config?.url?.includes("/users/verify") ||
+                        error.config?.url?.includes("/users/verify-code") ||
+                        error.config?.url?.includes("/users/resend-code");
     if (error.response && (error.response.status === 401 || error.response.status === 403) && !isAuthRoute) {
       localStorage.removeItem("user");
       if (window.location.pathname !== "/login") {
@@ -40,6 +42,16 @@ export const registerUser = async (userData) => {
 
 export const verifyAccount = async (token) => {
   const res = await api.get(`/users/verify/${token}`);
+  return res.data;
+};
+
+export const verifyCode = async (email, code) => {
+  const res = await api.post("/users/verify-code", { email, code });
+  return res.data;
+};
+
+export const resendVerificationCode = async (email) => {
+  const res = await api.post("/users/resend-code", { email });
   return res.data;
 };
 

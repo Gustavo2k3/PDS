@@ -126,3 +126,4 @@
   6. Fazer login com a conta ativada -> acesso liberado com sucesso.
 - [ ] **Step 3: Sincronização Git com repositório remoto**
   `git push origin main`.
+

@@ -3,8 +3,8 @@ const nodemailer = require('nodemailer');
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.EMAIL_USER, // user email from env
-        pass: process.env.EMAIL_PASS, // app password from env
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
     },
 });
 
@@ -16,15 +16,16 @@ exports.sendResetEmail = async (toEmail, token) => {
         to: toEmail,
         subject: 'Recuperação de Senha - StudyTrack',
         html: `
-      <div style="font-family: Arial, sans-serif; color: #333;">
-        <h2>Recuperação de Senha</h2>
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <h2 style="color: #4F46E5;">Recuperação de Senha 🔐</h2>
         <p>Você solicitou a recuperação de senha para sua conta no StudyTrack.</p>
         <p>Clique no botão abaixo para redefinir sua senha:</p>
-        <a href="${resetLink}" style="background-color: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Redefinir Senha</a>
-        <p>Link válido por 1 hora.</p>
-        <p>Ou copie e cole o link: ${resetLink}</p>
-        <hr/>
-        <p style="font-size: 12px; color: #777;">Se você não solicitou isso, ignore este email.</p>
+        <p style="text-align: center; margin: 25px 0;">
+          <a href="${resetLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Redefinir Senha</a>
+        </p>
+        <p style="font-size: 13px; color: #666;">Link válido por 1 hora.</p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+        <p style="font-size: 12px; color: #888;">Se você não solicitou isso, ignore este email.</p>
       </div>
     `,
     };
@@ -43,24 +44,42 @@ exports.sendResetEmail = async (toEmail, token) => {
     }
 };
 
-exports.sendActivationEmail = async (toEmail, token) => {
-    const activationLink = `http://localhost:5173/activate?token=${token}`;
+exports.sendActivationEmail = async (toEmail, code) => {
+    const activationLink = `http://localhost:5173/activate?token=${code}`;
 
     const mailOptions = {
         from: `"StudyTrack Support" <${process.env.EMAIL_USER}>`,
         to: toEmail,
-        subject: 'Confirme seu cadastro - StudyTrack',
+        subject: `${code} é o seu código de confirmação - StudyTrack`,
         html: `
-      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-        <h2 style="color: #4F46E5;">Bem-vindo ao StudyTrack! 🎓</h2>
-        <p>Obrigado por se cadastrar. Para ativar sua conta e começar a gerenciar seus estudos, clique no botão abaixo:</p>
-        <p style="text-align: center; margin: 30px 0;">
-          <a href="${activationLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Ativar Minha Conta</a>
+      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background-color: #ffffff;">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <h2 style="color: #4F46E5; margin: 0; font-size: 24px;">StudyTrack 🎓</h2>
+          <p style="color: #6b7280; font-size: 14px; margin-top: 4px;">Organize seus estudos e alcance suas metas</p>
+        </div>
+
+        <p style="font-size: 16px; color: #1f2937;">Olá!</p>
+        <p style="font-size: 15px; color: #4b5563; line-height: 1.5;">
+          Obrigado por criar sua conta no <strong>StudyTrack</strong>. Use o código de 6 dígitos abaixo para ativar seu acesso:
         </p>
-        <p>Se o botão não funcionar, copie e cole o link a seguir no seu navegador:</p>
-        <p style="word-break: break-all; color: #6366F1;">${activationLink}</p>
-        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p style="font-size: 12px; color: #888;">Se você não criou uma conta no StudyTrack, por favor ignore esta mensagem.</p>
+
+        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 12px; text-align: center; margin: 25px 0; border: 1px dashed #c7d2fe;">
+          <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Código de Ativação</p>
+          <div style="font-size: 38px; font-weight: 800; letter-spacing: 10px; color: #4338ca; font-family: monospace;">
+            ${code}
+          </div>
+          <p style="margin: 8px 0 0 0; color: #9ca3af; font-size: 12px;">Basta digitar este código na tela de cadastro do aplicativo</p>
+        </div>
+
+        <div style="text-align: center; margin: 30px 0 20px 0;">
+          <p style="font-size: 13px; color: #6b7280; margin-bottom: 10px;">Ou se preferir ativar com 1 clique:</p>
+          <a href="${activationLink}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">Ativar Minha Conta Diretamente</a>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #f3f4f6; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #9ca3af; text-align: center; margin: 0;">
+          Se você não solicitou este cadastro, pode desconsiderar esta mensagem com segurança.
+        </p>
       </div>
     `,
     };
@@ -68,6 +87,7 @@ exports.sendActivationEmail = async (toEmail, token) => {
     try {
         if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
             console.log("⚠️ EMAIL_USER ou EMAIL_PASS não configurados. Email não enviado.");
+            console.log(`🔢 Código de ativação (Simulação): ${code}`);
             console.log(`🔗 Link de ativação (Simulação): ${activationLink}`);
             return;
         }
@@ -75,6 +95,5 @@ exports.sendActivationEmail = async (toEmail, token) => {
         console.log(`📧 Email de ativação enviado para ${toEmail}`);
     } catch (error) {
         console.error("❌ Erro ao enviar email de ativação:", error);
-        // Não derruba a requisição em ambiente de teste/desenvolvimento
     }
 };

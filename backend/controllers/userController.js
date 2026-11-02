@@ -4,36 +4,39 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const emailService = require('../utils/emailService');
 
-const SECRET_KEY = process.env.JWT_SECRET || "mysecretkey";
+const SECRET_KEY = process.env.JWT_SECRET || 'studytrack_secret_key_123';
 
-// Validador de política de senha forte (DEF-01)
+// Política de Senha Forte (DEF-01):
+// Mínimo 8 caracteres, mesclando letras e números, sem sequências triviais conhecidas.
 function validatePassword(password) {
-  if (!password || typeof password !== 'string' || password.length < 8) {
+  if (!password || typeof password !== 'string') {
+    return "A senha é obrigatória.";
+  }
+  if (password.length < 8) {
     return "A senha deve ter no mínimo 8 caracteres.";
   }
   const hasLetter = /[a-zA-Z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
   if (!hasLetter || !hasNumber) {
-    return "A senha deve conter pelo menos uma letra e um número.";
+    return "A senha deve conter uma combinação de letras e números.";
   }
-  if (/^(123456|12345678|password|qwerty|11111111)$/i.test(password)) {
-    return "Senha muito comum ou trivial. Escolha uma senha mais segura.";
+  const trivialSequences = ['12345678', '87654321', '123456789', 'abcdefgh', 'password', 'senha123'];
+  if (trivialSequences.includes(password.toLowerCase())) {
+    return "A senha escolhida é muito previsível. Por favor, crie uma senha mais segura.";
   }
   return null;
 }
 
-// Validador de formato de e-mail (DEF-02)
 function validateEmail(email) {
-  if (!email || typeof email !== 'string') return false;
-  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return regex.test(email.trim());
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(String(email).toLowerCase());
 }
 
 exports.registerUser = (req, res) => {
   const { name, email, password } = req.body;
 
   if (!name || !email || !password) {
-    return res.status(400).json({ error: "Preencha todos os campos." });
+    return res.status(400).json({ error: "Preencha todos os campos obrigatórios." });
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -48,11 +51,12 @@ exports.registerUser = (req, res) => {
   }
 
   const hashedPassword = bcrypt.hashSync(password, 8);
-  const verificationToken = crypto.randomBytes(24).toString('hex');
+  // Gera código numérico de 6 dígitos para confirmação direta e ágil
+  const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
 
   db.run(
     "INSERT INTO users (name, email, password, is_verified, verification_token) VALUES (?, ?, ?, 0, ?)",
-    [name.trim(), normalizedEmail, hashedPassword, verificationToken],
+    [name.trim(), normalizedEmail, hashedPassword, verificationCode],
     async function (err) {
       if (err) {
         console.error("Erro ao registrar usuário:", err.message);
@@ -62,18 +66,113 @@ exports.registerUser = (req, res) => {
         return res.status(500).json({ error: err.message });
       }
 
-      // Enviar e-mail com link de confirmação (sem gerar token JWT direto)
+      // Envia e-mail com código numérico e link de confirmação
       try {
-        await emailService.sendActivationEmail(normalizedEmail, verificationToken);
+        await emailService.sendActivationEmail(normalizedEmail, verificationCode);
       } catch (mailErr) {
         console.error("Aviso: falha no envio de e-mail de ativação:", mailErr.message);
       }
 
       res.status(201).json({
         success: true,
-        message: "Conta criada com sucesso! Enviamos um link de confirmação para seu e-mail. Por favor, ative sua conta para fazer login.",
+        message: "Conta criada com sucesso! Enviamos um código de confirmação de 6 dígitos para seu e-mail.",
         email: normalizedEmail
       });
+    }
+  );
+};
+
+exports.verifyCode = (req, res) => {
+  const { email, code } = req.body;
+
+  if (!email || !code) {
+    return res.status(400).json({ error: "E-mail e código de verificação são obrigatórios." });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const cleanCode = String(code).trim();
+
+  db.get(
+    "SELECT id, name, email, is_verified, verification_token FROM users WHERE email = ?",
+    [normalizedEmail],
+    (err, user) => {
+      if (err) return res.status(500).json({ error: err.message });
+      if (!user) {
+        return res.status(404).json({ error: "Usuário não encontrado." });
+      }
+
+      if (user.is_verified === 1 || user.is_verified === true) {
+        return res.json({
+          success: true,
+          message: "Esta conta já foi ativada! Você pode fazer login."
+        });
+      }
+
+      if (!user.verification_token || user.verification_token !== cleanCode) {
+        return res.status(400).json({ error: "Código de verificação incorreto ou inválido." });
+      }
+
+      db.run(
+        "UPDATE users SET is_verified = 1, verification_token = NULL WHERE id = ?",
+        [user.id],
+        (updateErr) => {
+          if (updateErr) return res.status(500).json({ error: "Erro ao ativar conta." });
+
+          res.json({
+            success: true,
+            message: "Conta ativada com sucesso! Você já pode fazer login no StudyTrack."
+          });
+        }
+      );
+    }
+  );
+};
+
+exports.resendCode = (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: "E-mail obrigatório." });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  db.get(
+    "SELECT id, name, email, is_verified FROM users WHERE email = ?",
+    [normalizedEmail],
+    async (err, user) => {
+      if (err) return res.status(500).json({ error: err.message });
+      if (!user) {
+        return res.status(404).json({ error: "Usuário não encontrado." });
+      }
+
+      if (user.is_verified === 1 || user.is_verified === true) {
+        return res.json({
+          success: true,
+          message: "Esta conta já está ativada. Você pode fazer login normalmente."
+        });
+      }
+
+      const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+      db.run(
+        "UPDATE users SET verification_token = ? WHERE id = ?",
+        [newCode, user.id],
+        async (updateErr) => {
+          if (updateErr) return res.status(500).json({ error: "Erro ao atualizar código." });
+
+          try {
+            await emailService.sendActivationEmail(normalizedEmail, newCode);
+          } catch (mailErr) {
+            console.error("Falha ao reenviar código:", mailErr.message);
+          }
+
+          res.json({
+            success: true,
+            message: "Novo código de confirmação enviado para seu e-mail!"
+          });
+        }
+      );
     }
   );
 };
@@ -132,7 +231,7 @@ exports.loginUser = (req, res) => {
       // Validação de conta ativada (DEF-02)
       if (user.is_verified === 0 || user.is_verified === false) {
         return res.status(403).json({
-          error: "Conta não ativada. Verifique o link de confirmação enviado para seu e-mail antes de fazer login."
+          error: "Conta não ativada. Digite o código de 6 dígitos enviado para seu e-mail para ativar seu acesso."
         });
       }
 
@@ -156,7 +255,6 @@ exports.forgotPassword = (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
     if (!user) return res.status(404).json({ error: "Email não encontrado." });
 
-    // Gerar token
     const token = crypto.randomBytes(20).toString('hex');
     const now = Date.now();
     const expires = now + 3600000; // 1 hora

@@ -28,7 +28,9 @@ test.after(async () => {
 test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail (DEF-01 e DEF-02)', () => {
   const timestamp = Date.now();
   const testEmail = `teste_tdd_${timestamp}@email.com`;
+  const codeEmail = `teste_code_${timestamp}@email.com`;
   let verificationToken = null;
+  let numericCode = null;
 
   test('DEF-01: Deve rejeitar cadastro com senha curta/fraca (123456)', async () => {
     const res = await fetch(`${baseUrl}/users/register`, {
@@ -62,7 +64,7 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.match(data.error || '', /senha/i, 'Mensagem deve indicar erro na senha');
   });
 
-  test('DEF-02: Deve cadastrar com senha forte sem auto-login e com status pendente de ativação', async () => {
+  test('DEF-02: Deve cadastrar com senha forte sem auto-login e gerar código de 6 dígitos', async () => {
     const res = await fetch(`${baseUrl}/users/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -78,13 +80,14 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.strictEqual(data.accessToken, undefined, 'Não deve emitir accessToken no cadastro (bloquear auto-login)');
     assert.ok(data.message, 'Deve conter mensagem instruindo a confirmação por e-mail');
 
-    // Buscar token gerado no banco para o próximo passo do teste
+    // Buscar código/token gerado no banco
     await new Promise((resolve) => {
       db.get('SELECT verification_token, is_verified FROM users WHERE email = ?', [testEmail], (err, row) => {
         assert.ifError(err);
         assert.ok(row, 'Usuário deve existir no banco');
         assert.strictEqual(row.is_verified, 0, 'Usuário recém-criado deve ter is_verified = 0');
-        assert.ok(row.verification_token, 'Usuário deve ter token de verificação gerado');
+        assert.ok(row.verification_token, 'Usuário deve ter código de verificação gerado');
+        assert.match(row.verification_token, /^\d{6}$/, 'Código de verificação deve ter exatamente 6 dígitos numéricos');
         verificationToken = row.verification_token;
         resolve();
       });
@@ -106,12 +109,58 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.match(data.error || '', /ativa|confirma/i, 'Mensagem deve indicar que a conta precisa ser ativada');
   });
 
-  test('DEF-02: Deve ativar a conta com sucesso através do endpoint de verificação', async () => {
-    assert.ok(verificationToken, 'Token de verificação deve ter sido recuperado');
-    const res = await fetch(`${baseUrl}/users/verify/${verificationToken}`);
-    const data = await res.json();
+  test('DEF-02: Deve rejeitar ativação com código de 6 dígitos incorreto via POST /users/verify-code', async () => {
+    const res = await fetch(`${baseUrl}/users/verify-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        code: '000000'
+      })
+    });
 
-    assert.strictEqual(res.status, 200, 'Deveria retornar status 200 para token válido');
+    const data = await res.json();
+    assert.strictEqual(res.status, 400, 'Deveria retornar 400 para código incorreto');
+    assert.match(data.error || '', /incorreto|inválido/i);
+  });
+
+  test('DEF-02: Deve permitir reenviar código via POST /users/resend-code', async () => {
+    const res = await fetch(`${baseUrl}/users/resend-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail
+      })
+    });
+
+    const data = await res.json();
+    assert.strictEqual(res.status, 200, 'Deveria retornar 200 no reenvio de código');
+    assert.ok(data.success);
+
+    // Recuperar o novo código atualizado no banco
+    await new Promise((resolve) => {
+      db.get('SELECT verification_token FROM users WHERE email = ?', [testEmail], (err, row) => {
+        assert.ifError(err);
+        assert.match(row.verification_token, /^\d{6}$/, 'Novo código deve ser de 6 dígitos');
+        verificationToken = row.verification_token;
+        resolve();
+      });
+    });
+  });
+
+  test('DEF-02: Deve ativar a conta com sucesso através de POST /users/verify-code com o código correto', async () => {
+    assert.ok(verificationToken, 'Código de verificação deve existir');
+    const res = await fetch(`${baseUrl}/users/verify-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        code: verificationToken
+      })
+    });
+
+    const data = await res.json();
+    assert.strictEqual(res.status, 200, 'Deveria retornar status 200 para código válido');
     assert.ok(data.success, 'Deveria indicar sucesso na ativação');
 
     // Confirmar atualização no banco
@@ -125,7 +174,7 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     });
   });
 
-  test('DEF-02: Deve permitir login com sucesso após a ativação da conta', async () => {
+  test('DEF-02: Deve permitir login com sucesso após a ativação por código', async () => {
     const res = await fetch(`${baseUrl}/users/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

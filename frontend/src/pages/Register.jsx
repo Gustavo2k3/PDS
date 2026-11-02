@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { User, Lock, Mail, ArrowRight, CheckCircle2, ShieldCheck, AlertCircle } from "lucide-react";
+import { verifyCode, resendVerificationCode } from "../api/api";
+import { User, Lock, Mail, ArrowRight, CheckCircle2, ShieldCheck, AlertCircle, KeyRound, RefreshCw } from "lucide-react";
 
 export default function Register() {
     const [name, setName] = useState("");
@@ -13,10 +14,18 @@ export default function Register() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
+    // Estado para verificação de código de 6 dígitos (Opção A)
+    const [verificationCode, setVerificationCode] = useState("");
+    const [codeLoading, setCodeLoading] = useState(false);
+    const [codeError, setCodeError] = useState("");
+    const [codeSuccess, setCodeSuccess] = useState(false);
+    const [resendStatus, setResendStatus] = useState("");
+    const [resending, setResending] = useState(false);
+
     const { register } = useAuth();
     const navigate = useNavigate();
 
-    // Validador local de senha forte
+    // Validador local de senha forte (DEF-01)
     const isPasswordValid = password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
     const doPasswordsMatch = password && confirmPassword && password === confirmPassword;
 
@@ -55,9 +64,51 @@ export default function Register() {
 
         if (result.success) {
             setIsRegistered(true);
-            setSuccessMessage(result.message || "Conta criada com sucesso! Enviamos um link de confirmação para o seu e-mail.");
+            setSuccessMessage(result.message || "Enviamos um código de confirmação de 6 dígitos para seu e-mail.");
         } else {
             setError(result.error);
+        }
+    };
+
+    const handleVerifyCode = async (e) => {
+        e.preventDefault();
+        setCodeError("");
+
+        const cleanCode = verificationCode.trim();
+        if (!cleanCode || cleanCode.length !== 6) {
+            setCodeError("Por favor, digite o código completo de 6 dígitos.");
+            return;
+        }
+
+        setCodeLoading(true);
+        try {
+            const res = await verifyCode(email, cleanCode);
+            setCodeLoading(false);
+            if (res.success) {
+                setCodeSuccess(true);
+                setTimeout(() => {
+                    navigate("/login");
+                }, 2000);
+            } else {
+                setCodeError(res.error || "Código inválido.");
+            }
+        } catch (err) {
+            setCodeLoading(false);
+            setCodeError(err.response?.data?.error || "Erro ao verificar o código. Verifique se digitou corretamente.");
+        }
+    };
+
+    const handleResendCode = async () => {
+        setResending(true);
+        setResendStatus("");
+        setCodeError("");
+        try {
+            const res = await resendVerificationCode(email);
+            setResending(false);
+            setResendStatus(res.message || "Novo código enviado com sucesso para o seu e-mail!");
+        } catch (err) {
+            setResending(false);
+            setCodeError(err.response?.data?.error || "Erro ao reenviar código.");
         }
     };
 
@@ -74,29 +125,100 @@ export default function Register() {
 
             <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur rounded-2xl shadow-2xl p-8 w-full max-w-md">
                 {isRegistered ? (
-                    // Tela de Sucesso Pós-Cadastro com Instruções de Ativação (DEF-02)
-                    <div className="text-center py-4">
-                        <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-green-500/20">
-                            <CheckCircle2 className="w-10 h-10" />
-                        </div>
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-                            Verifique seu e-mail!
-                        </h2>
-                        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 leading-relaxed">
-                            {successMessage}
-                        </p>
-                        <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 p-4 rounded-xl text-xs text-indigo-700 dark:text-indigo-300 text-left mb-6">
-                            <div className="flex items-center gap-2 font-semibold mb-1">
-                                <ShieldCheck className="w-4 h-4" /> Importante:
+                    // Tela de Verificação por Código de 6 Dígitos (DEF-02 / Opção A)
+                    <div className="text-center py-2 animate-fadeIn">
+                        {codeSuccess ? (
+                            <div className="py-6">
+                                <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-green-500/20">
+                                    <CheckCircle2 className="w-10 h-10" />
+                                </div>
+                                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                                    Conta Ativada com Sucesso! 🎉
+                                </h2>
+                                <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">
+                                    Seu e-mail foi confirmado. Redirecionando para a tela de login...
+                                </p>
+                                <button
+                                    onClick={() => navigate("/login")}
+                                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-indigo-500/30 flex items-center justify-center gap-2"
+                                >
+                                    Ir para o Login Agora <ArrowRight className="w-4 h-4" />
+                                </button>
                             </div>
-                            Para sua segurança, sua conta só será liberada para acesso após você clicar no link de ativação enviado para <strong>{email}</strong>.
-                        </div>
-                        <button
-                            onClick={() => navigate("/login")}
-                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-indigo-500/30 active:scale-95 flex items-center justify-center gap-2"
-                        >
-                            Ir para o Login <ArrowRight className="w-4 h-4" />
-                        </button>
+                        ) : (
+                            <div>
+                                <div className="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/20">
+                                    <KeyRound className="w-8 h-8" />
+                                </div>
+                                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                                    Digite o Código
+                                </h2>
+                                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
+                                    Enviamos um código de 6 dígitos para <strong className="text-indigo-600 dark:text-indigo-400">{email}</strong>.
+                                </p>
+
+                                {codeError && (
+                                    <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg text-sm flex items-center justify-center gap-2">
+                                        <AlertCircle className="w-4 h-4 shrink-0" />
+                                        <span>{codeError}</span>
+                                    </div>
+                                )}
+
+                                {resendStatus && (
+                                    <div className="mb-4 p-3 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg text-sm flex items-center justify-center gap-2">
+                                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                        <span>{resendStatus}</span>
+                                    </div>
+                                )}
+
+                                <form onSubmit={handleVerifyCode} className="space-y-4">
+                                    <div>
+                                        <input
+                                            type="text"
+                                            maxLength={6}
+                                            autoFocus
+                                            value={verificationCode}
+                                            onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                                            placeholder="••••••"
+                                            className="w-full text-center text-3xl font-mono tracking-[0.4em] font-bold py-3 px-4 border-2 border-indigo-200 dark:border-indigo-800 rounded-xl focus:border-indigo-600 dark:focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 text-indigo-900 dark:text-indigo-200"
+                                        />
+                                        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                            Digite os 6 números recebidos no seu e-mail.
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={codeLoading || verificationCode.length !== 6}
+                                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-indigo-500/30 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
+                                    >
+                                        {codeLoading ? "Verificando..." : (
+                                            <>Ativar Conta <ArrowRight className="w-4 h-4" /></>
+                                        )}
+                                    </button>
+                                </form>
+
+                                <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800 flex flex-col items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={handleResendCode}
+                                        disabled={resending}
+                                        className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
+                                        {resending ? "Reenviando..." : "Não recebeu? Clique para reenviar o código"}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate("/login")}
+                                        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                                    >
+                                        Já ativou sua conta? Fazer Login
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 ) : (
                     <>
