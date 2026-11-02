@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Lock, Mail, ArrowRight } from "lucide-react";
+import { verifyCode, resendVerificationCode } from "../api/api";
+import { Lock, Mail, ArrowRight, KeyRound, CheckCircle2, RefreshCw, AlertCircle } from "lucide-react";
 
 export default function Login() {
     const [email, setEmail] = useState("");
@@ -9,15 +10,88 @@ export default function Login() {
     const { login } = useAuth();
     const navigate = useNavigate();
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    // Estado para ativação por código diretamente na tela de login
+    const [needsActivation, setNeedsActivation] = useState(false);
+    const [code, setCode] = useState("");
+    const [codeLoading, setCodeLoading] = useState(false);
+    const [codeError, setCodeError] = useState("");
+    const [codeSuccess, setCodeSuccess] = useState("");
+    const [resending, setResending] = useState(false);
+    const [resendMessage, setResendMessage] = useState("");
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        setCodeError("");
+        setCodeSuccess("");
+        setResendMessage("");
+        setLoading(true);
+
         const result = await login(email, password);
+        setLoading(false);
+
         if (result.success) {
             navigate("/home");
         } else {
             setError(result.error);
+            // Se o erro indicar que a conta precisa de ativação, abre o formulário de código na hora
+            if (result.error && (result.error.toLowerCase().includes("ativa") || result.error.toLowerCase().includes("código"))) {
+                setNeedsActivation(true);
+            }
+        }
+    };
+
+    const handleActivateAndLogin = async (e) => {
+        e.preventDefault();
+        setCodeError("");
+        setCodeSuccess("");
+        const cleanCode = code.trim();
+
+        if (!cleanCode || cleanCode.length !== 6) {
+            setCodeError("Por favor, digite os 6 dígitos do código.");
+            return;
+        }
+
+        setCodeLoading(true);
+        try {
+            const res = await verifyCode(email, cleanCode);
+            if (res.success) {
+                setCodeSuccess("Conta ativada com sucesso! Entrando...");
+                // Faz o login imediatamente com a senha já preenchida
+                setTimeout(async () => {
+                    if (password) {
+                        const loginRes = await login(email, password);
+                        if (loginRes.success) {
+                            navigate("/home");
+                            return;
+                        }
+                    }
+                    setNeedsActivation(false);
+                    setError("");
+                }, 1200);
+            } else {
+                setCodeError(res.error || "Código inválido.");
+            }
+        } catch (err) {
+            setCodeError(err.response?.data?.error || "Código incorreto ou inválido. Verifique seu e-mail.");
+        } finally {
+            setCodeLoading(false);
+        }
+    };
+
+    const handleResend = async () => {
+        setResending(true);
+        setCodeError("");
+        setResendMessage("");
+        try {
+            const res = await resendVerificationCode(email);
+            setResendMessage(res.message || "Novo código de 6 dígitos enviado para seu e-mail!");
+        } catch (err) {
+            setCodeError(err.response?.data?.error || "Erro ao reenviar código.");
+        } finally {
+            setResending(false);
         }
     };
 
@@ -33,61 +107,143 @@ export default function Login() {
             </div>
 
             <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur rounded-2xl shadow-2xl p-8 w-full max-w-md">
-                <div className="text-center mb-8">
+                <div className="text-center mb-6">
                     <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Bem-vindo de volta!</h1>
                     <p className="text-gray-500 dark:text-gray-400">Entre para continuar seus estudos.</p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg text-sm text-center">
-                        {error}
+                    <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg text-sm text-center flex items-center justify-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{error}</span>
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
-                        <div className="relative">
-                            <Mail className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                {/* Caixa Interativa de Ativação Direta (quando a conta ainda não foi ativada) */}
+                {needsActivation ? (
+                    <div className="bg-indigo-50 dark:bg-indigo-900/30 border-2 border-indigo-200 dark:border-indigo-700 p-5 rounded-2xl mb-6 text-center animate-fadeIn">
+                        <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-800 text-indigo-600 dark:text-indigo-300 rounded-full flex items-center justify-center mx-auto mb-3 shadow">
+                            <KeyRound className="w-6 h-6" />
+                        </div>
+                        <h3 className="font-bold text-gray-900 dark:text-white text-base mb-1">
+                            Ative sua Conta Agora
+                        </h3>
+                        <p className="text-xs text-gray-600 dark:text-gray-300 mb-4">
+                            Digite o código de 6 dígitos enviado para <strong>{email}</strong>:
+                        </p>
+
+                        {codeError && (
+                            <div className="mb-3 p-2 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{codeError}</span>
+                            </div>
+                        )}
+
+                        {codeSuccess && (
+                            <div className="mb-3 p-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>{codeSuccess}</span>
+                            </div>
+                        )}
+
+                        {resendMessage && (
+                            <div className="mb-3 p-2 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded-lg text-xs flex items-center justify-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>{resendMessage}</span>
+                            </div>
+                        )}
+
+                        <form onSubmit={handleActivateAndLogin} className="space-y-3">
                             <input
-                                type="email"
-                                required
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
-                                placeholder="seu@email.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                type="text"
+                                maxLength={6}
+                                autoFocus
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                                placeholder="••••••"
+                                className="w-full text-center text-2xl font-mono tracking-[0.4em] font-bold py-2.5 px-3 border-2 border-indigo-300 dark:border-indigo-600 rounded-xl focus:border-indigo-600 outline-none bg-white dark:bg-gray-800 text-indigo-900 dark:text-indigo-200"
                             />
+
+                            <button
+                                type="submit"
+                                disabled={codeLoading || code.length !== 6}
+                                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-all shadow-md shadow-indigo-500/20 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                {codeLoading ? "Ativando..." : (
+                                    <>Ativar e Entrar <ArrowRight className="w-4 h-4" /></>
+                                )}
+                            </button>
+                        </form>
+
+                        <div className="mt-3 flex items-center justify-between text-xs text-indigo-600 dark:text-indigo-400 pt-2 border-t border-indigo-100 dark:border-indigo-800/50">
+                            <button
+                                type="button"
+                                onClick={handleResend}
+                                disabled={resending}
+                                className="hover:underline flex items-center gap-1 disabled:opacity-50"
+                            >
+                                <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
+                                {resending ? "Reenviando..." : "Reenviar código"}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setNeedsActivation(false)}
+                                className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                            >
+                                Voltar ao login normal
+                            </button>
                         </div>
                     </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Senha</label>
-                        <div className="relative">
-                            <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-                            <input
-                                type="password"
-                                required
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
+                ) : (
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                            <div className="relative">
+                                <Mail className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                                <input
+                                    type="email"
+                                    required
+                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                    placeholder="seu@email.com"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                />
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="flex justify-end">
-                        <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">
-                            Esqueceu a senha?
-                        </Link>
-                    </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Senha</label>
+                            <div className="relative">
+                                <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                                <input
+                                    type="password"
+                                    required
+                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                    placeholder="••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                            </div>
+                        </div>
 
-                    <button
-                        type="submit"
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95"
-                    >
-                        Entrar <ArrowRight className="w-4 h-4" />
-                    </button>
-                </form>
+                        <div className="flex justify-end">
+                            <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">
+                                Esqueceu a senha?
+                            </Link>
+                        </div>
+
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95 disabled:opacity-50"
+                        >
+                            {loading ? "Entrando..." : (
+                                <>Entrar <ArrowRight className="w-4 h-4" /></>
+                            )}
+                        </button>
+                    </form>
+                )}
 
                 <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
                     Não tem uma conta?{" "}

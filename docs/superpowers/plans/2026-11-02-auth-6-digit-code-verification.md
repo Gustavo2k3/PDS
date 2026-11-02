@@ -38,3 +38,4 @@ Substituir a dependência exclusiva de abertura de links em navegadores externos
 1. Rodar os testes automatizados do backend (`npm test`).
 2. Testar o fluxo completo de registro com código real.
 3. Verificar o commit semântico na branch `main`.
+
