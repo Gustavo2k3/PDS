@@ -49,11 +49,17 @@ export default function Subjects() {
     e.preventDefault();
     if (!name.trim()) return;
 
+    // Validação preventiva client-side (DEF-03)
+    if (name.trim().length > 50) {
+      alert("O nome da matéria não pode exceder o limite de 50 caracteres (DEF-03).");
+      return;
+    }
+
     try {
       if (editingSubject) {
-        await updateSubject(editingSubject.id, { name, description, color, tags });
+        await updateSubject(editingSubject.id, { name: name.trim(), description, color, tags });
       } else {
-        await createSubject({ name, description, color, tags });
+        await createSubject({ name: name.trim(), description, color, tags });
       }
       setIsModalOpen(false);
       setEditingSubject(null);
@@ -63,7 +69,8 @@ export default function Subjects() {
       setTags("");
       loadSubjects();
     } catch (err) {
-      alert(editingSubject ? "Erro ao atualizar matéria" : "Erro ao criar matéria");
+      const errorMsg = err.response?.data?.error || (editingSubject ? "Erro ao atualizar matéria" : "Erro ao criar matéria");
+      alert(errorMsg);
     }
   }
 
@@ -135,48 +142,57 @@ export default function Subjects() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {displayedSubjects.map((s) => (
-            <div key={s.id} className={`bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-all relative overflow-hidden group ${s.is_archived ? 'opacity-80' : ''}`}>
+            <div key={s.id} className={`bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-all relative overflow-hidden group flex flex-col justify-between ${s.is_archived ? 'opacity-80' : ''}`}>
               <div className="absolute top-0 left-0 w-2 h-full" style={{ backgroundColor: s.color || '#4F46E5' }}></div>
 
-              <div className="flex justify-between items-start mb-4">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">{s.name}</h3>
-                <div className="flex items-center gap-1 opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                  <button
-                    onClick={() => handleOpenEditModal(s)}
-                    className="text-gray-400 hover:text-indigo-500 transition-colors bg-white dark:bg-gray-800 rounded-full p-1"
-                    title="Editar Matéria (RF-002)"
+              <div>
+                {/* Cabeçalho do Card com Fixação de Layout e Botões Sempre Visíveis (DEF-04) */}
+                <div className="flex justify-between items-start gap-3 mb-4">
+                  <h3 
+                    className="text-xl font-bold text-gray-900 dark:text-white min-w-0 flex-1 break-words line-clamp-2"
+                    title={s.name}
                   >
-                    <Edit2 className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => handleToggleArchive(s.id)}
-                    className="text-gray-400 hover:text-indigo-500 transition-colors bg-white dark:bg-gray-800 rounded-full p-1"
-                    title={s.is_archived ? "Desarquivar" : "Arquivar"}
-                  >
-                    {s.is_archived ? <ArchiveRestore className="w-5 h-5" /> : <Archive className="w-5 h-5" />}
-                  </button>
-                  <button
-                    onClick={() => handleDelete(s.id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors bg-white dark:bg-gray-800 rounded-full p-1"
-                    title="Excluir"
-                  >
-                    <Trash className="w-5 h-5" />
-                  </button>
+                    {s.name}
+                  </h3>
+                  
+                  <div className="flex items-center gap-1 shrink-0 bg-gray-50 dark:bg-gray-700/60 rounded-xl p-1 border border-gray-100 dark:border-gray-700 shadow-sm">
+                    <button
+                      onClick={() => handleOpenEditModal(s)}
+                      className="text-gray-500 hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-400 transition-colors rounded-lg p-1.5 hover:bg-white dark:hover:bg-gray-600"
+                      title="Editar Matéria (RF-002)"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleToggleArchive(s.id)}
+                      className="text-gray-500 hover:text-amber-600 dark:text-gray-300 dark:hover:text-amber-400 transition-colors rounded-lg p-1.5 hover:bg-white dark:hover:bg-gray-600"
+                      title={s.is_archived ? "Desarquivar" : "Arquivar"}
+                    >
+                      {s.is_archived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+                    </button>
+                    <button
+                      onClick={() => handleDelete(s.id)}
+                      className="text-gray-500 hover:text-red-600 dark:text-gray-300 dark:hover:text-red-400 transition-colors rounded-lg p-1.5 hover:bg-white dark:hover:bg-gray-600"
+                      title="Excluir"
+                    >
+                      <Trash className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
+
+                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-3">{s.description || "Sem descrição"}</p>
+
+                {s.tags && (
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
+                    <Tag className="w-4 h-4 text-gray-400" />
+                    {s.tags.split(',').map(tag => (
+                      <span key={tag} className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md">
+                        {tag.trim()}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-
-              <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-3">{s.description || "Sem descrição"}</p>
-
-              {s.tags && (
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                  <Tag className="w-4 h-4 text-gray-400" />
-                  {s.tags.split(',').map(tag => (
-                    <span key={tag} className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md">
-                      {tag.trim()}
-                    </span>
-                  ))}
-                </div>
-              )}
 
               <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-50 dark:border-gray-700">
                 <span className="text-xs font-medium px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300">
@@ -193,7 +209,7 @@ export default function Subjects() {
         </div>
       )}
 
-      {/* Modal Criar / Editar Matéria */}
+      {/* Modal Criar / Editar Matéria com Restrição MaxLength={50} (DEF-03) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-gray-100 dark:border-gray-700">
@@ -211,16 +227,25 @@ export default function Subjects() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome</label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Nome da Matéria <span className="text-red-500">*</span>
+                  </label>
+                  <span className={`text-xs font-mono ${name.length >= 50 ? 'text-red-500 font-bold' : name.length > 40 ? 'text-amber-500 font-medium' : 'text-gray-400'}`}>
+                    {name.length}/50
+                  </span>
+                </div>
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"
-                  placeholder="Ex: Cálculo I"
+                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white transition-all"
+                  placeholder="Ex: Cálculo I (máx. 50 caracteres)"
                 />
               </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição</label>
                 <textarea
@@ -231,6 +256,7 @@ export default function Subjects() {
                   rows="3"
                 />
               </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tags / Categoria</label>
@@ -255,7 +281,7 @@ export default function Subjects() {
                 </div>
               </div>
 
-              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-500/20">
+              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-500/20 active:scale-95">
                 {editingSubject ? "Salvar Alterações" : "Salvar Matéria"}
               </button>
             </form>

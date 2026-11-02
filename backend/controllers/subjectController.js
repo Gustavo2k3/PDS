@@ -12,14 +12,21 @@ exports.createSubject = (req, res) => {
   const { name, description, color, tags } = req.body;
   const userId = req.user.id;
 
-  if (!name) return res.status(400).json({ error: "Nome da matéria é obrigatório." });
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: "Nome da matéria é obrigatório." });
+  }
+
+  // Validação de limite de caracteres (DEF-03 / RNF-004)
+  if (name.trim().length > 50) {
+    return res.status(400).json({ error: "O nome da matéria não pode exceder o limite de 50 caracteres." });
+  }
 
   db.run(
     "INSERT INTO subjects (user_id, name, description, color, tags, is_archived) VALUES (?, ?, ?, ?, ?, 0)",
-    [userId, name, description, color || '#4F46E5', tags || ''],
+    [userId, name.trim(), description, color || '#4F46E5', tags || ''],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ id: this.lastID, userId, name, description, color, tags, is_archived: 0 });
+      res.status(201).json({ id: this.lastID, userId, name: name.trim(), description, color, tags, is_archived: 0 });
     }
   );
 };
@@ -29,15 +36,22 @@ exports.updateSubject = (req, res) => {
   const userId = req.user.id;
   const { name, description, color, tags } = req.body;
 
-  if (!name) return res.status(400).json({ error: "Nome da matéria é obrigatório." });
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: "Nome da matéria é obrigatório." });
+  }
+
+  // Validação de limite de caracteres (DEF-03 / RNF-004)
+  if (name.trim().length > 50) {
+    return res.status(400).json({ error: "O nome da matéria não pode exceder o limite de 50 caracteres." });
+  }
 
   db.run(
     "UPDATE subjects SET name = ?, description = ?, color = ?, tags = ? WHERE id = ? AND user_id = ?",
-    [name, description, color || '#4F46E5', tags || '', id, userId],
+    [name.trim(), description, color || '#4F46E5', tags || '', id, userId],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
-      res.json({ success: true, id, name, description, color, tags });
+      res.json({ success: true, id, name: name.trim(), description, color, tags });
     }
   );
 };
