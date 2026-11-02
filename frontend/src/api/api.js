@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://pds-bx7k.onrender.com"
+  baseURL: import.meta.env.VITE_API_URL || (typeof window !== "undefined" && window.location.hostname === "localhost" ? "http://localhost:5000" : "https://pds-bx7k.onrender.com")
 });
 
 // Interceptor para adicionar token em todas as requisições
@@ -17,7 +17,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isAuthRoute = error.config?.url?.includes("/users/login") || error.config?.url?.includes("/users/register");
+    const isAuthRoute = error.config?.url?.includes("/users/login") || 
+                        error.config?.url?.includes("/users/register") || 
+                        error.config?.url?.includes("/users/verify");
     if (error.response && (error.response.status === 401 || error.response.status === 403) && !isAuthRoute) {
       localStorage.removeItem("user");
       if (window.location.pathname !== "/login") {
@@ -33,6 +35,11 @@ export default api;
 // -------- Auth --------
 export const registerUser = async (userData) => {
   const res = await api.post("/users/register", userData);
+  return res.data;
+};
+
+export const verifyAccount = async (token) => {
+  const res = await api.get(`/users/verify/${token}`);
   return res.data;
 };
 
@@ -96,40 +103,40 @@ export const deleteTask = async (id) => {
 export const toggleTaskStatus = async (id) => {
   const res = await api.patch(`/tasks/${id}/toggle`);
   return res.data;
-}
+};
 
 // -------- Study & Dashboard --------
 export const getSessions = async () => {
   const res = await api.get("/study/sessions");
   return res.data;
-}
+};
 
 export const logSession = async (sessionData) => {
   const res = await api.post("/study/sessions", sessionData);
   return res.data;
-}
+};
 
 export const getGoal = async () => {
   const res = await api.get("/study/goals");
   return res.data;
-}
+};
 
 export const setGoal = async (goalData) => {
   const res = await api.post("/study/goals", goalData);
   return res.data;
-}
+};
 
 export const getRevisions = async () => {
   const res = await api.get("/study/revisions");
   return res.data;
-}
+};
 
 export const completeRevision = async (id) => {
   const res = await api.patch(`/study/revisions/${id}/complete`);
   return res.data;
-}
+};
 
 export const getDashboardStats = async () => {
   const res = await api.get("/study/dashboard");
   return res.data;
-}
+};

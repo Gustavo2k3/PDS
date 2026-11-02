@@ -22,3 +22,4 @@ flowchart TD
 4. **Implementação:** Alterar o código para atender ao teste sem introduzir regressões.
 5. **Verificação:** Rodar a verificação e registrar a evidência de sucesso.
 6. **Commit:** `git commit -m "fix(auth): implementa politica de senha minima de 8 caracteres (DEF-01)"`.
+

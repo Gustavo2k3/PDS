@@ -83,11 +83,15 @@ async function initDB() {
         email TEXT UNIQUE,
         password TEXT,
         reset_token TEXT,
-        reset_expires BIGINT
+        reset_expires BIGINT,
+        is_verified INTEGER DEFAULT 0,
+        verification_token TEXT
       )
     `);
     try { await pool.query("ALTER TABLE users ADD COLUMN reset_token TEXT"); } catch(e){}
     try { await pool.query("ALTER TABLE users ADD COLUMN reset_expires BIGINT"); } catch(e){}
+    try { await pool.query("ALTER TABLE users ADD COLUMN is_verified INTEGER DEFAULT 0"); } catch(e){}
+    try { await pool.query("ALTER TABLE users ADD COLUMN verification_token TEXT"); } catch(e){}
 
     // Matérias
     await pool.query(`

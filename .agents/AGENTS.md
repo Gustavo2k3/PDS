@@ -63,3 +63,4 @@ Os seguintes defeitos formais registrados na **2ª Bateria de Testes de Software
    * Nunca apague dados reais do banco `database_v2.sqlite` sem backup prévio.
    * Não altere as rotas já existentes consumidas pelo frontend sem manter retrocompatibilidade.
    * Manter documentações e relatórios das baterias de teste na pasta `Bateria de testes/` e `Bateria de testes 2/` íntegros.
+

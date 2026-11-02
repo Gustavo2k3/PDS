@@ -2,12 +2,13 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ActivateAccount from "./pages/ActivateAccount";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Home from "./pages/Home";
 import Subjects from "./pages/Subjects";
 import Tasks from "./pages/Tasks";
-import Sessions from "./pages/Sessions"; // Nova página
+import Sessions from "./pages/Sessions";
 import Layout from "./components/Layout";
 
 import { ThemeProvider } from "./context/ThemeContext";
@@ -22,6 +23,7 @@ function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/activate" element={<ActivateAccount />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/" element={<Navigate to="/home" replace />} />

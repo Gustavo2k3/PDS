@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
             localStorage.setItem('user', JSON.stringify(data));
             return { success: true };
         } catch (error) {
-            const errorMsg = error.response?.data?.message || error.response?.data?.error || 'E-mail ou senha incorretos';
+            const errorMsg = error.response?.data?.error || error.response?.data?.message || 'E-mail ou senha incorretos';
             return { success: false, error: errorMsg };
         }
     };
@@ -30,14 +30,13 @@ export function AuthProvider({ children }) {
     const register = async (name, email, password) => {
         try {
             const data = await registerUser({ name, email, password });
-            setUser(data);
-            localStorage.setItem('user', JSON.stringify(data));
-            return { success: true };
+            // Cadastro criado com sucesso, pendente de confirmação por e-mail (DEF-02)
+            return { success: true, message: data.message };
         } catch (error) {
-            const errorMsg = error.response?.data?.message || error.response?.data?.error || 'Erro ao registrar conta';
+            const errorMsg = error.response?.data?.error || error.response?.data?.message || 'Erro ao registrar conta';
             return { success: false, error: errorMsg };
         }
-    }
+    };
 
     const logout = () => {
         setUser(null);

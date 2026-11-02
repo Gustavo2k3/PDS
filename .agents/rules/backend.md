@@ -18,3 +18,4 @@
 3. **Validação de Entrada:**
    - Todo endpoint de escrita (`POST`, `PUT`, `PATCH`) deve validar os parâmetros recebidos no `req.body` antes de executar qualquer query no banco de dados.
    - Tratar strings com `.trim()` para evitar espaços em branco acidentais.
+

@@ -9,3 +9,4 @@
 3. **Integridade de Documentação:**
    - Não modificar nem remover arquivos históricos das pastas `Bateria de testes/` e `Bateria de testes 2/`.
    - Manter os relatórios em Markdown, Word (.docx) e PDF sempre sincronizados quando houver retestes de homologação.
+

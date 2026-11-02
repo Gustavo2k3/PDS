@@ -13,3 +13,4 @@
 4. **Sincronização Git:**
    - `git status` para garantir que nenhum arquivo temporário está pendente.
    - `git push origin main`.
+

@@ -13,3 +13,4 @@
 3. **Proteção de Rotas com JWT:**
    - Tokens JWT devem ter tempo de expiração definido (ex: 24 horas).
    - O segredo JWT (`JWT_SECRET`) deve ser lido via variáveis de ambiente (`.env`) e nunca fixado diretamente no código (*hardcoded*).
+

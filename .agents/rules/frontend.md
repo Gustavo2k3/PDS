@@ -13,3 +13,4 @@
 3. **Layout e Responsividade:**
    - Usar utilitários Tailwind para garantir flexibilidade em diferentes resoluções.
    - Textos longos em cards ou tabelas devem sempre utilizar `truncate` ou `break-words` para impedir que quebrem o alinhamento de botões de ação (editar, excluir).
+

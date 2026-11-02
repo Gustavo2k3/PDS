@@ -23,7 +23,11 @@ app.get("/", (req, res) => {
 });
 
 // Inicia servidor
-const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`🔥 Servidor rodando na porta ${PORT}`);
-});
+const PORT = process.env.PORT || 5000;
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🔥 Servidor rodando na porta ${PORT}`);
+  });
+}
+
+module.exports = app;
