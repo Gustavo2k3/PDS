@@ -28,9 +28,7 @@ test.after(async () => {
 test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail (DEF-01 e DEF-02)', () => {
   const timestamp = Date.now();
   const testEmail = `teste_tdd_${timestamp}@email.com`;
-  const codeEmail = `teste_code_${timestamp}@email.com`;
   let verificationToken = null;
-  let numericCode = null;
 
   test('DEF-01: Deve rejeitar cadastro com senha curta/fraca (123456)', async () => {
     const res = await fetch(`${baseUrl}/users/register`, {
@@ -188,5 +186,25 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.strictEqual(res.status, 200, 'Deveria autenticar com 200 após ativação');
     assert.ok(data.accessToken, 'Deve retornar accessToken válido');
     assert.strictEqual(data.email, testEmail);
+  });
+
+  test('DEF-02: Deve acessar rota protegida (/study/dashboard) com o accessToken gerado', async () => {
+    const loginRes = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        password: 'SenhaForte123!'
+      })
+    });
+    const loginData = await loginRes.json();
+    assert.ok(loginData.accessToken);
+
+    const protectedRes = await fetch(`${baseUrl}/study/dashboard`, {
+      headers: {
+        'Authorization': `Bearer ${loginData.accessToken}`
+      }
+    });
+    assert.strictEqual(protectedRes.status, 200, 'Deveria acessar rota protegida com 200 (SECRET_KEY alinhada)');
   });
 });

@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const SECRET_KEY = "mysecretkey"; // Em produção deve ser variável de ambiente
+const SECRET_KEY = process.env.JWT_SECRET || "mysecretkey";
 
 module.exports = (req, res, next) => {
     const token = req.headers["authorization"];

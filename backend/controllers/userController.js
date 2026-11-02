@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const emailService = require('../utils/emailService');
 
-const SECRET_KEY = process.env.JWT_SECRET || 'studytrack_secret_key_123';
+const SECRET_KEY = process.env.JWT_SECRET || 'mysecretkey';
 
 // Política de Senha Forte (DEF-01):
 // Mínimo 8 caracteres, mesclando letras e números, sem sequências triviais conhecidas.
