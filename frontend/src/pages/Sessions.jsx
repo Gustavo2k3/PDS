@@ -21,13 +21,15 @@ export default function Sessions() {
     async function loadData() {
         const [sessData, subData, revData] = await Promise.all([getSessions(), getSubjects(), getRevisions()]);
         setSessions(sessData);
-        setSubjects(subData);
+        // Exibir apenas matérias ativas no seletor (não arquivadas)
+        const activeSubs = (subData || []).filter(s => !s.is_archived);
+        setSubjects(activeSubs);
         // RF-007: Exibir estritamente revisões com data agendada menor ou igual à data de hoje
         const todayEnd = new Date();
         todayEnd.setHours(23, 59, 59, 999);
         const filteredRevisions = (revData || []).filter(r => !r.completed && new Date(r.scheduled_date) <= todayEnd);
         setRevisions(filteredRevisions);
-        if (subData.length > 0 && !selectedSubject) setSelectedSubject(subData[0].id);
+        if (activeSubs.length > 0 && !selectedSubject) setSelectedSubject(activeSubs[0].id);
     }
 
     useEffect(() => {
@@ -65,10 +67,27 @@ export default function Sessions() {
     }
 
     const handleSaveSession = async () => {
-        const duration = parseInt(manualDuration);
+        let duration = parseInt(manualDuration);
+
+        // Se o usuário não preencheu o campo manual, mas o cronômetro rodou
+        if ((!duration || isNaN(duration)) && seconds > 0) {
+            let totalElapsedSeconds = seconds;
+            if (isCountdown && linkedTask?.estimated_hours) {
+                const totalSecs = Math.floor(parseFloat(linkedTask.estimated_hours) * 3600);
+                totalElapsedSeconds = Math.max(0, totalSecs - seconds);
+            }
+            if (totalElapsedSeconds >= 60) {
+                duration = Math.floor(totalElapsedSeconds / 60);
+                setManualDuration(duration.toString());
+            }
+        }
+
         if (!selectedSubject) return alert("Selecione a matéria.");
         if (!duration || isNaN(duration) || duration < 1) {
             return alert("Atenção (RN-004): Sessões com duração inferior a 1 minuto são desconsideradas e não podem ser registradas.");
+        }
+        if (duration > 1440) {
+            return alert("Atenção: A duração da sessão não pode exceder 24 horas (1440 minutos).");
         }
 
         try {
@@ -159,10 +178,12 @@ export default function Sessions() {
                             <label className="text-sm text-gray-500 dark:text-gray-400 block mb-1">Duração (minutos)</label>
                             <input
                                 type="number"
+                                min="1"
+                                max="1440"
                                 value={manualDuration}
                                 onChange={e => setManualDuration(e.target.value)}
                                 className="w-full p-2 border border-gray-200 dark:border-gray-600 rounded-lg outline-none focus:border-indigo-500 bg-white dark:bg-gray-700 dark:text-white"
-                                placeholder="Ex: 60"
+                                placeholder="Ex: 60 (máx 1440 min)"
                             />
                         </div>
                         <div>
