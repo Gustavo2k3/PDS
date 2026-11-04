@@ -27,6 +27,7 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/" element={<Navigate to="/home" replace />} />
+              <Route path="/dashboard" element={<Navigate to="/home" replace />} />
 
               <Route element={<Layout />}>
                 <Route path="/home" element={<Home />} />
@@ -34,6 +35,9 @@ function App() {
                 <Route path="/tasks" element={<Tasks />} />
                 <Route path="/sessions" element={<Sessions />} />
               </Route>
+
+              {/* Rota curinga para redirecionar qualquer link desconhecido ou legado para /home */}
+              <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>
           </BrowserRouter>
         </TimerProvider>
