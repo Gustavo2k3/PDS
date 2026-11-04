@@ -108,4 +108,68 @@ test.describe('Suíte de Testes de Matérias: Limite de Caracteres (DEF-03)', ()
     assert.strictEqual(res.status, 400, 'Deveria retornar 400 na edição com nome > 50 caracteres');
     assert.match(data.error || '', /50|caracteres|limite/i);
   });
+
+  test('RN-003: Deve arquivar matéria (is_archived = 1) em vez de apagar caso possua sessões registradas (DELETE /subjects/:id)', async () => {
+    // 1. Criar uma matéria específica para o teste
+    const subRes = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Matéria com Sessão RN-003',
+        description: 'Teste de soft-delete',
+        color: '#6366F1'
+      })
+    });
+    const subData = await subRes.json();
+    assert.strictEqual(subRes.status, 201);
+    const subjectId = subData.id;
+
+    // 2. Criar uma sessão de estudo para essa matéria
+    const sessRes = await fetch(`${baseUrl}/study/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        subject_id: subjectId,
+        duration_minutes: 30,
+        notes: 'Sessão para testar RN-003'
+      })
+    });
+    assert.strictEqual(sessRes.status, 201);
+
+    // 3. Tentar excluir a matéria
+    const delRes = await fetch(`${baseUrl}/subjects/${subjectId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${authToken}`
+      }
+    });
+    const delData = await delRes.json();
+    assert.strictEqual(delRes.status, 200, 'DELETE deve retornar 200');
+    assert.strictEqual(delData.archived, true, 'Deve indicar archived: true');
+
+    // 4. Verificar se a matéria continua no banco com is_archived = 1
+    const checkSubject = await new Promise((resolve, reject) => {
+      db.get("SELECT * FROM subjects WHERE id = ?", [subjectId], (err, row) => {
+        if (err) return reject(err);
+        resolve(row);
+      });
+    });
+    assert.ok(checkSubject, 'Matéria não pode ter sido apagada fisicamente');
+    assert.strictEqual(Number(checkSubject.is_archived), 1, 'is_archived deve ser 1');
+
+    // 5. Verificar se a sessão de estudo permanece intacta no banco
+    const checkSessions = await new Promise((resolve, reject) => {
+      db.all("SELECT * FROM study_sessions WHERE subject_id = ?", [subjectId], (err, rows) => {
+        if (err) return reject(err);
+        resolve(rows);
+      });
+    });
+    assert.ok(checkSessions && checkSessions.length > 0, 'As sessões de estudo da matéria arquivada devem ser preservadas');
+  });
 });

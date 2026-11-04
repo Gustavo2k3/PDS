@@ -66,7 +66,9 @@ exports.deleteSubject = (req, res) => {
   db.get("SELECT COUNT(*) as sessionCount FROM study_sessions WHERE subject_id = ? AND user_id = ?", [id, userId], (err, row) => {
     if (err) return res.status(500).json({ error: err.message });
 
-    if (row && Number(row.sessionCount) > 0) {
+    const sessionCount = row ? Number(row.sessionCount ?? row.sessioncount ?? row.count ?? 0) : 0;
+
+    if (sessionCount > 0) {
       db.run("UPDATE subjects SET is_archived = 1 WHERE id = ? AND user_id = ?", [id, userId], function (updateErr) {
         if (updateErr) return res.status(500).json({ error: updateErr.message });
         return res.json({
