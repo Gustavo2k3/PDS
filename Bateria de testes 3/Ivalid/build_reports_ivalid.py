@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import os
 import sys
+import base64
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -30,6 +31,14 @@ def set_cell_margins(cell, top=100, bottom=100, left=150, right=150):
         node.set(qn('w:type'), 'dxa')
         tcMar.append(node)
     tcPr.append(tcMar)
+
+def img_to_b64(filename):
+    p = os.path.join(EVIDENCIAS_DIR, filename)
+    if not os.path.exists(p):
+        return ""
+    with open(p, "rb") as f:
+        data = base64.b64encode(f.read()).decode("utf-8")
+    return f"data:image/png;base64,{data}"
 
 def generate_markdown():
     content = """# Bateria de Testes de Software — PDS
@@ -552,6 +561,10 @@ def create_docx():
     print(f"Generated {DOCX_PATH}")
 
 def create_pdf():
+    img_def1_1 = img_to_b64("DEF01_cadastro_email_invalido_dominio.png")
+    img_def1_2 = img_to_b64("DEF01_codigo_enviado_email_inexistente.png")
+    img_def2 = img_to_b64("DEF02_erro_servidor_atualizar_telefone.png")
+
     html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -560,7 +573,7 @@ def create_pdf():
     <style>
         @page {{
             size: A4;
-            margin: 13mm 14mm 15mm 14mm;
+            margin: 12mm 14mm 14mm 14mm;
             @top-right {{
                 content: "3ª Bateria de Testes — Ivalid v3.0";
                 font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -585,31 +598,31 @@ def create_pdf():
         body {{
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             color: #1e293b;
-            line-height: 1.45;
-            font-size: 9.5pt;
+            line-height: 1.4;
+            font-size: 9pt;
         }}
 
         .header-container {{
             text-align: center;
             border-bottom: 2.5px solid #059669;
-            padding-bottom: 6px;
+            padding-bottom: 5px;
             margin-bottom: 8px;
         }}
 
         .main-title {{
-            font-size: 17pt;
+            font-size: 16pt;
             font-weight: 800;
             color: #065f46;
-            margin: 0 0 4px 0;
+            margin: 0 0 3px 0;
             letter-spacing: -0.5px;
         }}
 
         .sub-title {{
-            font-size: 9.8pt;
+            font-size: 9.5pt;
             font-weight: 600;
             color: #059669;
             margin: 0;
-            line-height: 1.35;
+            line-height: 1.3;
         }}
 
         .meta-table {{
@@ -617,7 +630,7 @@ def create_pdf():
             border-collapse: collapse;
             margin-bottom: 8px;
             border: 1px solid #e2e8f0;
-            border-radius: 6px;
+            border-radius: 4px;
             overflow: hidden;
         }}
 
@@ -640,22 +653,22 @@ def create_pdf():
         }}
 
         h2 {{
-            font-size: 12.5pt;
+            font-size: 11.5pt;
             font-weight: 700;
             color: #065f46;
             border-left: 4px solid #059669;
             padding-left: 8px;
-            margin-top: 10px;
-            margin-bottom: 6px;
+            margin-top: 8px;
+            margin-bottom: 5px;
             page-break-after: avoid;
         }}
 
         h3 {{
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-weight: 700;
             color: #991b1b;
-            margin-top: 14px;
-            margin-bottom: 6px;
+            margin-top: 6px;
+            margin-bottom: 5px;
             page-break-after: avoid;
         }}
 
@@ -683,9 +696,9 @@ def create_pdf():
             color: #ffffff;
             font-weight: 700;
             text-align: left;
-            padding: 3.5px 6px;
+            padding: 4px 6px;
             border: 1px solid #065f46;
-            font-size: 8.5pt;
+            font-size: 8pt;
         }}
 
         .data-table td {{
@@ -703,9 +716,9 @@ def create_pdf():
             background-color: #d1fae5;
             color: #065f46;
             font-weight: bold;
-            padding: 2px 7px;
+            padding: 1px 6px;
             border-radius: 4px;
-            font-size: 8pt;
+            font-size: 7.5pt;
             text-align: center;
         }}
 
@@ -714,9 +727,9 @@ def create_pdf():
             background-color: #fee2e2;
             color: #991b1b;
             font-weight: bold;
-            padding: 2px 7px;
+            padding: 1px 6px;
             border-radius: 4px;
-            font-size: 8pt;
+            font-size: 7.5pt;
             text-align: center;
         }}
 
@@ -724,21 +737,21 @@ def create_pdf():
             border: 1.5px solid #fca5a5;
             background-color: #fffafb;
             border-radius: 6px;
-            padding: 10px 12px;
-            margin-bottom: 16px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
             page-break-inside: avoid;
         }}
 
         .defect-meta-table {{
             width: 100%;
             border-collapse: collapse;
-            margin-top: 6px;
-            margin-bottom: 8px;
-            font-size: 8.5pt;
+            margin-top: 4px;
+            margin-bottom: 6px;
+            font-size: 8.2pt;
         }}
 
         .defect-meta-table td {{
-            padding: 4px 6px;
+            padding: 3px 6px;
             border: 1px solid #fecaca;
         }}
 
@@ -746,7 +759,7 @@ def create_pdf():
             font-weight: bold;
             color: #7f1d1d;
             background-color: #fef2f2;
-            width: 25%;
+            width: 24%;
         }}
 
         .defect-meta-val {{
@@ -754,59 +767,58 @@ def create_pdf():
         }}
 
         ol {{
-            margin: 4px 0 8px 16px;
+            margin: 3px 0 6px 14px;
             padding-left: 0;
-            font-size: 8.5pt;
+            font-size: 8.2pt;
         }}
 
         li {{
-            margin-bottom: 3px;
+            margin-bottom: 2px;
         }}
 
-        .evidence-row {{
-            display: flex;
-            justify-content: center;
-            gap: 16px;
-            margin: 10px 0 6px 0;
-            page-break-inside: avoid;
+        .evidence-table {{
+            width: 100%;
+            border-collapse: collapse;
+            border: none;
+            margin-top: 6px;
+            margin-bottom: 2px;
         }}
 
-        .evidence-item {{
+        .evidence-table td {{
+            border: none;
+            padding: 2px 6px;
             text-align: center;
-            flex: 1;
-            max-width: 48%;
+            vertical-align: top;
         }}
 
         .evidence-img {{
-            max-height: 230px;
+            max-height: 240px;
             width: auto;
-            max-width: 100%;
             border: 1px solid #cbd5e1;
             border-radius: 4px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
         }}
 
         .evidence-img-large {{
-            max-height: 260px;
+            max-height: 250px;
             width: auto;
-            max-width: 90%;
             border: 1px solid #cbd5e1;
             border-radius: 4px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
         }}
 
         .caption {{
             font-size: 7.8pt;
             color: #475569;
             font-style: italic;
-            margin-top: 4px;
+            margin-top: 3px;
             line-height: 1.25;
         }}
 
         .metrics-card {{
             display: flex;
-            gap: 12px;
-            margin: 12px 0 16px 0;
+            gap: 10px;
+            margin: 10px 0 12px 0;
         }}
 
         .metric-item {{
@@ -814,20 +826,20 @@ def create_pdf():
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
             border-top: 3px solid #059669;
-            border-radius: 6px;
-            padding: 10px;
+            border-radius: 4px;
+            padding: 8px;
             text-align: center;
         }}
 
         .metric-num {{
-            font-size: 16pt;
+            font-size: 15pt;
             font-weight: 800;
             color: #065f46;
             margin-bottom: 2px;
         }}
 
         .metric-label {{
-            font-size: 8pt;
+            font-size: 7.5pt;
             font-weight: 600;
             color: #64748b;
             text-transform: uppercase;
@@ -877,7 +889,7 @@ def create_pdf():
         Este documento formaliza a execução e os resultados da <strong>3ª Bateria de Testes de Software do sistema Ivalid (Versão 3.0)</strong>, em estrita conformidade com as orientações pedagógicas para o <strong>Bloco 3 (Especificação e Execução de Testes)</strong> e o <strong>Bloco 4 (Registro e Classificação de Defeitos)</strong> da disciplina de PDS.
     </p>
     <p>
-        O objetivo desta avaliação consistiu em homologar as correções e atualizações normativas introduzidas pelos autores na <strong>ERS v1.4</strong> e no <strong>Guia de Apoio aos Testes</strong> (como a nova política de senhas com $\ge 7$ caracteres alfanuméricos e o tratamento das limitações da API hospedada no Render), além de submeter a aplicação a testes rigorosos em seus fluxos vitais: catálogo de produtos, seção Flash com itens de vencimento iminente ($\le 10$ dias), cálculo de desconto dinâmico `(21 - dias) * 2%`, checkout em ambiente sandbox integrado ao Mercado Pago e persistência de dados.
+        O objetivo desta avaliação consistiu em homologar as correções e atualizações normativas introduzidas pelos autores na <strong>ERS v1.4</strong> e no <strong>Guia de Apoio aos Testes</strong> (como a nova política de senhas com &ge; 7 caracteres alfanuméricos e o tratamento das limitações da API hospedada no Render), além de submeter a aplicação a testes rigorosos em seus fluxos vitais: catálogo de produtos, seção Flash com itens de vencimento iminente (&le; 10 dias), cálculo de desconto dinâmico `(21 - dias) * 2%`, checkout em ambiente sandbox integrado ao Mercado Pago e persistência de dados.
     </p>
 
     <h2>2. Bloco 3: Especificação e Execução de Testes</h2>
@@ -1020,7 +1032,7 @@ def create_pdf():
             </tr>
         </table>
 
-        <p style="font-weight: bold; margin-top: 6px; margin-bottom: 2px;">Passos para Reprodução:</p>
+        <p style="font-weight: bold; margin-top: 5px; margin-bottom: 2px;">Passos para Reprodução:</p>
         <ol>
             <li>No aplicativo mobile do Ivalid, abrir a tela "Crie sua conta".</li>
             <li>Preencher o campo Nome completo com "Gustavo doze".</li>
@@ -1030,20 +1042,24 @@ def create_pdf():
             <li>Observar a transição indevida para a tela "Confirme seu e-mail" aguardando código de 6 dígitos.</li>
         </ol>
 
-        <div class="evidence-row">
-            <div class="evidence-item">
-                <img src="{os.path.join(EVIDENCIAS_DIR, 'DEF01_cadastro_email_invalido_dominio.png').replace(os.sep, '/')}" class="evidence-img" alt="Cadastro aceitando gmaill.com">
-                <div class="caption">Figura 1: Formulário mobile com e-mail de domínio inválido (@gmaill.com) aceito no cadastro.</div>
-            </div>
-            <div class="evidence-item">
-                <img src="{os.path.join(EVIDENCIAS_DIR, 'DEF01_codigo_enviado_email_inexistente.png').replace(os.sep, '/')}" class="evidence-img" alt="Tela de confirmação de código">
-                <div class="caption">Figura 2: Tela "Confirme seu e-mail" com código enviado para caixa postal inacessível.</div>
-            </div>
-        </div>
+        <table class="evidence-table">
+            <tr>
+                <td style="width: 50%;">
+                    <img src="{img_def1_1}" class="evidence-img" alt="Cadastro aceitando gmaill.com">
+                    <div class="caption">Figura 1: Formulário mobile com domínio inválido (@gmaill.com) aceito no cadastro.</div>
+                </td>
+                <td style="width: 50%;">
+                    <img src="{img_def1_2}" class="evidence-img" alt="Tela de confirmação de código">
+                    <div class="caption">Figura 2: Tela "Confirme seu e-mail" com código enviado para caixa postal inacessível.</div>
+                </td>
+            </tr>
+        </table>
     </div>
 
+    <div class="page-break"></div>
+
     <!-- DEF-02 -->
-    <div class="defect-box" style="margin-top: 14px;">
+    <div class="defect-box">
         <h3>Defeito Detectado: DEF-02 — Ausência de máscara e restrição no campo de telefone gerando erro interno 500 no servidor</h3>
         <table class="defect-meta-table">
             <tr>
@@ -1076,7 +1092,7 @@ def create_pdf():
             </tr>
         </table>
 
-        <p style="font-weight: bold; margin-top: 6px; margin-bottom: 2px;">Passos para Reprodução:</p>
+        <p style="font-weight: bold; margin-top: 5px; margin-bottom: 2px;">Passos para Reprodução:</p>
         <ol>
             <li>Efetuar login no aplicativo e navegar até a aba "Perfil".</li>
             <li>Selecionar a opção "Dados da conta".</li>
@@ -1085,8 +1101,8 @@ def create_pdf():
             <li>Observar o banner de erro retornado no rodapé da interface.</li>
         </ol>
 
-        <div style="text-align: center; margin: 10px 0 6px 0;">
-            <img src="{os.path.join(EVIDENCIAS_DIR, 'DEF02_erro_servidor_atualizar_telefone.png').replace(os.sep, '/')}" class="evidence-img-large" alt="Erro 500 no telefone">
+        <div style="text-align: center; margin: 8px 0 4px 0;">
+            <img src="{img_def2}" class="evidence-img-large" alt="Erro 500 no telefone">
             <div class="caption">Figura 3: Campo Telefone preenchido com 18 dígitos e exibição do banner vermelho de erro no servidor.</div>
         </div>
     </div>
@@ -1135,7 +1151,7 @@ def create_pdf():
             <tr>
                 <td><strong>Segurança & Integridade</strong></td>
                 <td style="text-align: center;"><span class="badge-reprovado">Atenção</span></td>
-                <td>A nova política de senhas fortes ($\ge 7$ caracteres alfanuméricos) foi homologada com êxito. Entretanto, a aceitação de e-mails de domínio incorreto (DEF-01) fragiliza a proteção cadastral.</td>
+                <td>A nova política de senhas fortes (&ge; 7 caracteres alfanuméricos) foi homologada com êxito. Entretanto, a aceitação de e-mails de domínio incorreto (DEF-01) fragiliza a proteção cadastral.</td>
             </tr>
             <tr>
                 <td><strong>Robustez & Tolerância a Falhas</strong></td>
