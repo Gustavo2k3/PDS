@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/auth.test.js tests/subjects.test.js",
+    "test": "node --test tests/auth.test.js tests/subjects.test.js tests/study.test.js",
     "start": "node server.js"
   },
   "keywords": [],
