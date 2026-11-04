@@ -21,13 +21,15 @@ export default function Tasks() {
   const [subjectId, setSubjectId] = useState("");
   const [estimatedHours, setEstimatedHours] = useState("");
   const [priority, setPriority] = useState("Medium");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function loadData() {
     try {
       const [tData, sData] = await Promise.all([getTasks(), getSubjects()]);
       setTasks(tData);
-      setSubjects(sData);
-      if (sData.length > 0 && !subjectId) setSubjectId(sData[0].id);
+      const activeSubs = (sData || []).filter(s => !s.is_archived);
+      setSubjects(activeSubs);
+      if (activeSubs.length > 0 && !subjectId) setSubjectId(activeSubs[0].id);
     } catch (e) {
       console.error(e);
     }
@@ -39,8 +41,18 @@ export default function Tasks() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    if (!title.trim()) {
+      return alert("O título da tarefa é obrigatório.");
+    }
+    if (!subjectId) {
+      return alert("Selecione uma matéria para vincular à tarefa.");
+    }
+
+    setIsSubmitting(true);
     try {
-      await createTask({ title, description, due_date: dueDate, subject_id: subjectId, estimated_hours: estimatedHours, priority });
+      await createTask({ title: title.trim(), description, due_date: dueDate, subject_id: subjectId, estimated_hours: estimatedHours, priority });
       setIsModalOpen(false);
       setTitle("");
       setDescription("");
@@ -49,7 +61,9 @@ export default function Tasks() {
       setPriority("Medium");
       loadData();
     } catch (err) {
-      alert("Erro ao criar tarefa");
+      alert(err.response?.data?.error || "Erro ao criar tarefa");
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -254,8 +268,12 @@ export default function Tasks() {
                 />
               </div>
 
-              <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors">
-                Adicionar Tarefa
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? "Adicionando Tarefa..." : "Adicionar Tarefa"}
               </button>
             </form>
           </div>
