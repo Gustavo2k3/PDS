@@ -29,15 +29,18 @@ export default function Home() {
   }, []);
 
   const handleUpdateGoal = async () => {
-    if (!newGoalHours || isNaN(newGoalHours)) return alert("Digite um número válido de horas.");
+    const hours = parseInt(newGoalHours);
+    if (isNaN(hours) || hours < 1 || hours > 168) {
+      return alert("A meta semanal deve ser um número entre 1 e 168 horas.");
+    }
 
     try {
-      await apiSetGoal({ weekly_target_minutes: parseInt(newGoalHours) * 60 });
+      await apiSetGoal({ weekly_target_minutes: hours * 60 });
       setIsGoalModalOpen(false);
       setNewGoalHours("");
       loadData(); // Recarrega os dados
     } catch (e) {
-      alert("Erro ao salvar meta.");
+      alert(e.response?.data?.error || "Erro ao salvar meta.");
     }
   };
 
@@ -73,8 +76,9 @@ export default function Home() {
     stats.by_subject.forEach(sub => {
       const hrs = Math.floor(sub.minutes / 60);
       const mins = sub.minutes % 60;
-      const timeStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
-      tableRows.push([sub.name, sub.minutes.toString(), timeStr]);
+      const timeStr = hrs > 0 ? `${hrs}h ${mins}min` : `${mins}min`;
+      const displayName = sub.name.length > 45 ? `${sub.name.substring(0, 42)}...` : sub.name;
+      tableRows.push([displayName, `${sub.minutes} min`, timeStr]);
     });
 
     autoTable(doc, {
@@ -82,7 +86,22 @@ export default function Home() {
       body: tableRows,
       startY: 80,
       theme: 'grid',
-      headStyles: { fillColor: [79, 70, 229] } // Cor indigo-600
+      styles: {
+        fontSize: 10,
+        cellPadding: 4,
+        overflow: 'linebreak'
+      },
+      headStyles: {
+        fillColor: [79, 70, 229], // Cor indigo-600
+        textColor: 255,
+        fontStyle: 'bold',
+        halign: 'center'
+      },
+      columnStyles: {
+        0: { cellWidth: 'auto' },
+        1: { cellWidth: 40, halign: 'center' },
+        2: { cellWidth: 45, halign: 'center' }
+      }
     });
 
     const finalY = doc.lastAutoTable?.finalY || doc.autoTable?.previous?.finalY || Math.max(80 + (tableRows.length * 10), 100);
@@ -103,7 +122,8 @@ export default function Home() {
   })) || [];
 
   const goalMinutes = stats?.goal || 0;
-  const goalProgress = goalMinutes > 0 ? Math.round(((stats?.total_minutes || 0) / goalMinutes) * 100) : 0;
+  const weeklyMinutes = stats?.weekly_minutes || 0;
+  const goalProgress = goalMinutes > 0 ? Math.round((weeklyMinutes / goalMinutes) * 100) : 0;
 
   return (
     <div className="space-y-8">
@@ -141,7 +161,10 @@ export default function Home() {
               <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Meta Semanal</span>
             </div>
             <button
-              onClick={() => setIsGoalModalOpen(true)}
+              onClick={() => {
+                setNewGoalHours(stats?.goal ? Math.round(stats.goal / 60).toString() : "");
+                setIsGoalModalOpen(true);
+              }}
               className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-colors flex items-center gap-1"
               title="Ajustar meta de horas semanais"
             >
@@ -152,7 +175,7 @@ export default function Home() {
           <div>
             <div className="flex items-baseline justify-between mt-1">
               <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
-                {Math.floor((stats?.total_minutes || 0) / 60)}h {(stats?.total_minutes || 0) % 60}min
+                {Math.floor(weeklyMinutes / 60)}h {weeklyMinutes % 60}min
                 <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1.5">
                   / {Math.floor(goalMinutes / 60)}h
                 </span>
@@ -249,12 +272,19 @@ export default function Home() {
       {isGoalModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-xl w-full max-w-sm border border-gray-100 dark:border-gray-700 animate-fadeIn">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Definir Meta Semanal</h3>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Quantas horas por semana você quer estudar?</label>
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Definir Meta Semanal</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+              A meta é contabilizada de segunda a domingo para a semana corrente (1 a 168 horas).
+            </p>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Quantas horas por semana você quer estudar?
+            </label>
             <input
               type="number"
+              min="1"
+              max="168"
               className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="Ex: 10"
+              placeholder="Ex: 10 (máx 168h)"
               value={newGoalHours}
               onChange={e => setNewGoalHours(e.target.value)}
             />

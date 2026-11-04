@@ -21,6 +21,11 @@ exports.logSession = (req, res) => {
         return res.status(400).json({ error: "Sessões com duração inferior a 1 minuto são desconsideradas (RN-004)." });
     }
 
+    // DF07: Teto Máximo de Duração (sessões manuais não podem exceder 24 horas / 1440 minutos)
+    if (durationNum > 1440) {
+        return res.status(400).json({ error: "A duração da sessão não pode exceder 24 horas (1440 minutos)." });
+    }
+
     const sessionDate = date || new Date().toISOString();
 
     db.run(
@@ -60,17 +65,32 @@ exports.setGoal = (req, res) => {
     const { weekly_target_minutes } = req.body;
     const userId = req.user.id;
 
+    if (weekly_target_minutes === undefined || weekly_target_minutes === null) {
+        return res.status(400).json({ error: "Meta semanal é obrigatória." });
+    }
+
+    const targetMinutes = parseInt(weekly_target_minutes);
+    if (isNaN(targetMinutes) || targetMinutes < 0) {
+        return res.status(400).json({ error: "A meta semanal não pode ser negativa." });
+    }
+
+    // DF06: Uma semana possui no máximo 168 horas = 10.080 minutos
+    if (targetMinutes > 10080) {
+        return res.status(400).json({ error: "A meta semanal não pode exceder 168 horas (10.080 minutos), que é o limite de horas de uma semana." });
+    }
+
     db.get("SELECT id FROM goals WHERE user_id = ?", [userId], (err, row) => {
+        if (err) return res.status(500).json({ error: err.message });
         if (row) {
-            db.run("UPDATE goals SET weekly_target_minutes = ? WHERE id = ?", [weekly_target_minutes, row.id], (err) => {
+            db.run("UPDATE goals SET weekly_target_minutes = ? WHERE id = ?", [targetMinutes, row.id], (err) => {
                 if (err) return res.status(500).json({ error: err.message });
-                res.json({ success: true, message: "Meta atualizada" });
+                res.json({ success: true, message: "Meta atualizada", weekly_target_minutes: targetMinutes });
             });
         } else {
             db.run("INSERT INTO goals (user_id, weekly_target_minutes, week_start_date) VALUES (?, ?, ?)",
-                [userId, weekly_target_minutes, new Date().toISOString()], (err) => {
+                [userId, targetMinutes, new Date().toISOString()], (err) => {
                     if (err) return res.status(500).json({ error: err.message });
-                    res.json({ success: true, message: "Meta criada" });
+                    res.json({ success: true, message: "Meta criada", weekly_target_minutes: targetMinutes });
                 });
         }
     });
@@ -122,27 +142,41 @@ exports.getDashboardStats = (req, res) => {
     todayEnd.setHours(23, 59, 59, 999);
     const todayIso = todayEnd.toISOString();
 
-    // 1. Total Study Time
+    // Início da semana atual (segunda-feira 00:00:00 da semana corrente)
+    const now = new Date();
+    const dayOfWeek = now.getDay(); // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    const startOfWeekIso = monday.toISOString();
+
+    // 1. Total Lifetime Study Time
     db.get("SELECT SUM(duration_minutes) as total_minutes FROM study_sessions WHERE user_id = ?", [userId], (err, row) => {
         stats.total_minutes = row?.total_minutes ? Number(row.total_minutes) : 0;
 
-        // 2. Study by Subject (para o gráfico e relatório)
-        db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId], (err, rows) => {
-            stats.by_subject = (rows || []).map(r => ({ ...r, minutes: Number(r.minutes) }));
+        // 2. Study in Current Week (DF06 / RF-008: apenas sessões da semana corrente)
+        db.get("SELECT SUM(duration_minutes) as weekly_minutes FROM study_sessions WHERE user_id = ? AND date >= ?", [userId, startOfWeekIso], (err, weekRow) => {
+            stats.weekly_minutes = weekRow ? Number(weekRow.weekly_minutes ?? weekRow.weeklyminutes ?? 0) : 0;
 
-            // 3. Weekly Goal Progress
-            db.get("SELECT weekly_target_minutes FROM goals WHERE user_id = ?", [userId], (err, goalRow) => {
-                stats.goal = goalRow?.weekly_target_minutes ? Number(goalRow.weekly_target_minutes) : 0;
+            // 3. Study by Subject (para o gráfico e relatório)
+            db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId], (err, rows) => {
+                stats.by_subject = (rows || []).map(r => ({ ...r, minutes: Number(r.minutes) }));
 
-                // 4. Pending Revisions Count (apenas com data <= hoje, conforme RF-007)
-                db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false AND scheduled_date <= ?", [userId, todayIso], (err, revRow) => {
-                    stats.pending_revisions = revRow?.count ? Number(revRow.count) : 0;
+                // 4. Weekly Goal Progress
+                db.get("SELECT weekly_target_minutes FROM goals WHERE user_id = ?", [userId], (err, goalRow) => {
+                    stats.goal = goalRow?.weekly_target_minutes ? Number(goalRow.weekly_target_minutes) : 0;
 
-                    // 5. Active Subjects Count (contagem real de matérias ativas não arquivadas, conforme RF-008)
-                    db.get("SELECT COUNT(*) as count FROM subjects WHERE user_id = ? AND is_archived = 0", [userId], (err, subRow) => {
-                        stats.active_subjects = subRow?.count ? Number(subRow.count) : 0;
+                    // 5. Pending Revisions Count (apenas com data <= hoje, conforme RF-007 / DEF-02)
+                    db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false AND scheduled_date <= ?", [userId, todayIso], (err, revRow) => {
+                        stats.pending_revisions = revRow ? Number(revRow.count ?? revRow.COUNT ?? 0) : 0;
 
-                        res.json(stats);
+                        // 6. Active Subjects Count (contagem real de matérias ativas não arquivadas, conforme RF-008)
+                        db.get("SELECT COUNT(*) as count FROM subjects WHERE user_id = ? AND is_archived = 0", [userId], (err, subRow) => {
+                            stats.active_subjects = subRow ? Number(subRow.count ?? subRow.COUNT ?? 0) : 0;
+
+                            res.json(stats);
+                        });
                     });
                 });
             });
