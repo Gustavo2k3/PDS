@@ -146,3 +146,4 @@
 - [ ] Executar o build de produção do frontend: `npm --prefix frontend run build`.
 - [ ] Sincronizar e enviar commits para a branch principal (`git push origin main`).
 - [ ] Gerar relatório consolidado de fechamento dos testes para o usuário.
+
