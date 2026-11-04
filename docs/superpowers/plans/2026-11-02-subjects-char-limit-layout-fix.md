@@ -37,3 +37,4 @@
 - Rodar `npm test` no backend.
 - Rodar `npm run build` no frontend.
 - Commit e push na branch `main`.
+
