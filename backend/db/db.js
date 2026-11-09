@@ -160,6 +160,28 @@ async function initDB() {
     `);
 
     console.log("✅ Tabelas PostgreSQL verificadas/criadas!");
+
+    // Garantir conta de teste da ERS (usuarioteste@gmail.com) ativa
+    try {
+      const bcrypt = require('bcryptjs');
+      const testHash = bcrypt.hashSync('teste123*', 8);
+      const testUserCheck = await pool.query("SELECT id FROM users WHERE email = 'usuarioteste@gmail.com'");
+      if (testUserCheck.rows.length === 0) {
+        await pool.query(
+          "INSERT INTO users (name, email, password, is_verified) VALUES ('Usuário Teste ERS', 'usuarioteste@gmail.com', $1, 1)",
+          [testHash]
+        );
+        console.log("🌱 Conta de teste ERS (usuarioteste@gmail.com) criada e verificada!");
+      } else {
+        await pool.query(
+          "UPDATE users SET is_verified = 1, verification_token = NULL, password = $1 WHERE email = 'usuarioteste@gmail.com'",
+          [testHash]
+        );
+        console.log("🌱 Conta de teste ERS (usuarioteste@gmail.com) atualizada como verificada!");
+      }
+    } catch (seedErr) {
+      console.error("Aviso ao semear usuário de teste:", seedErr.message);
+    }
   } catch (err) {
     console.error("Erro ao criar tabelas no PostgreSQL:", err);
   }

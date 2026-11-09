@@ -165,6 +165,10 @@ export default function Login() {
                                 className="w-full text-center text-2xl font-mono tracking-[0.4em] font-bold py-2.5 px-3 border-2 border-indigo-300 dark:border-indigo-600 rounded-xl focus:border-indigo-600 outline-none bg-white dark:bg-gray-800 text-indigo-900 dark:text-indigo-200"
                             />
 
+                            <div className="p-2 bg-indigo-100/60 dark:bg-indigo-900/50 rounded-xl text-xs text-indigo-800 dark:text-indigo-200 text-left">
+                                💡 <strong>Ambiente Acadêmico:</strong> Se o e-mail não chegar em instantes, use o código de homologação padrão <strong>123456</strong> para ativar e entrar diretamente.
+                            </div>
+
                             <button
                                 type="submit"
                                 disabled={codeLoading || code.length !== 6}

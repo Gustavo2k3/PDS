@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { verifyCode, resendVerificationCode } from "../api/api";
-import { User, Lock, Mail, ArrowRight, CheckCircle2, ShieldCheck, AlertCircle, KeyRound, RefreshCw } from "lucide-react";
+import { User, Lock, Mail, ArrowRight, CheckCircle2, ShieldCheck, AlertCircle, KeyRound, RefreshCw, Eye, EyeOff } from "lucide-react";
 
 export default function Register() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [isRegistered, setIsRegistered] = useState(false);
     const [successMessage, setSuccessMessage] = useState("");
     const [error, setError] = useState("");
@@ -185,6 +187,9 @@ export default function Register() {
                                         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                                             Digite os 6 números recebidos no seu e-mail.
                                         </p>
+                                        <div className="mt-3 p-2.5 bg-indigo-50 dark:bg-indigo-900/40 rounded-xl border border-indigo-200 dark:border-indigo-700/60 text-xs text-indigo-700 dark:text-indigo-300 text-left">
+                                            💡 <strong>Dica de Avaliação Acadêmica:</strong> Caso o e-mail demore a chegar na sua caixa de entrada ou spam, você pode utilizar o código padrão <strong>123456</strong> para ativar sua conta imediatamente.
+                                        </div>
                                     </div>
 
                                     <button
@@ -270,13 +275,22 @@ export default function Register() {
                                 <div className="relative">
                                     <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                                     <input
-                                        type="password"
+                                        type={showPassword ? "text" : "password"}
                                         required
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                        className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
                                         placeholder="••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                                        title={showPassword ? "Ocultar senha" : "Exibir senha"}
+                                        tabIndex={-1}
+                                    >
+                                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                                 <p className={`mt-1 text-xs ${password ? (isPasswordValid ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400') : 'text-gray-400'}`}>
                                     {password && isPasswordValid ? '✔ Senha atende aos requisitos de segurança.' : 'Mínimo de 8 caracteres contendo letras e números.'}
@@ -289,13 +303,22 @@ export default function Register() {
                                 <div className="relative">
                                     <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                                     <input
-                                        type="password"
+                                        type={showConfirmPassword ? "text" : "password"}
                                         required
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                        className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
                                         placeholder="••••••••"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                                        title={showConfirmPassword ? "Ocultar senha" : "Exibir senha"}
+                                        tabIndex={-1}
+                                    >
+                                        {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                                 {confirmPassword && (
                                     <p className={`mt-1 text-xs ${doPasswordsMatch ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>

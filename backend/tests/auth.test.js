@@ -207,4 +207,73 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     });
     assert.strictEqual(protectedRes.status, 200, 'Deveria acessar rota protegida com 200 (SECRET_KEY alinhada)');
   });
+
+  test('DF08 / Contingência: Deve permitir ativação imediata com o código mestre acadêmico (123456)', async () => {
+    const demoEmail = `demo_${Date.now()}@email.com`;
+    // Cadastrar usuário
+    const regRes = await fetch(`${baseUrl}/users/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Aluno Avaliador',
+        email: demoEmail,
+        password: 'SenhaSegura123!'
+      })
+    });
+    assert.strictEqual(regRes.status, 201);
+
+    // Ativar com código mestre 123456
+    const actRes = await fetch(`${baseUrl}/users/verify-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: demoEmail,
+        code: '123456'
+      })
+    });
+    const actData = await actRes.json();
+    assert.strictEqual(actRes.status, 200, 'Deve aprovar ativação com o código mestre acadêmico');
+    assert.ok(actData.success);
+
+    // Testar login imediato
+    const loginRes = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: demoEmail,
+        password: 'SenhaSegura123!'
+      })
+    });
+    assert.strictEqual(loginRes.status, 200, 'Deve autenticar com sucesso');
+  });
+
+  test('DF08 / ERS: Conta de teste oficial da ERS (usuarioteste@gmail.com) deve logar diretamente sem bloqueio', async () => {
+    const res = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'usuarioteste@gmail.com',
+        password: 'teste123*'
+      })
+    });
+
+    const data = await res.json();
+    assert.strictEqual(res.status, 200, 'Conta oficial de teste da ERS deve autenticar com 200');
+    assert.ok(data.accessToken, 'Deve retornar accessToken');
+  });
+
+  test('DEF02: Esqueci a senha deve retornar URL de recuperação para contingência acadêmica', async () => {
+    const res = await fetch(`${baseUrl}/users/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'usuarioteste@gmail.com'
+      })
+    });
+
+    const data = await res.json();
+    assert.strictEqual(res.status, 200, 'Deveria retornar status 200');
+    assert.ok(data.success);
+    assert.ok(data.resetUrl, 'Deve disponibilizar resetUrl para homologação');
+  });
 });

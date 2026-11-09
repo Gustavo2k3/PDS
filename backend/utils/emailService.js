@@ -1,3 +1,4 @@
+require('dotenv').config();
 const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
@@ -6,10 +7,17 @@ const transporter = nodemailer.createTransport({
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
     },
+    tls: {
+        rejectUnauthorized: false
+    }
 });
 
+const getFrontendBase = () => {
+    return process.env.FRONTEND_URL || (process.env.NODE_ENV === 'production' ? 'https://studytrack-pds.vercel.app' : 'http://localhost:5173');
+};
+
 exports.sendResetEmail = async (toEmail, token) => {
-    const resetLink = `http://localhost:5173/reset-password?token=${token}`;
+    const resetLink = `${getFrontendBase()}/reset-password?token=${token}`;
 
     const mailOptions = {
         from: `"StudyTrack Support" <${process.env.EMAIL_USER}>`,
@@ -45,7 +53,7 @@ exports.sendResetEmail = async (toEmail, token) => {
 };
 
 exports.sendActivationEmail = async (toEmail, code) => {
-    const activationLink = `http://localhost:5173/activate?token=${code}`;
+    const activationLink = `${getFrontendBase()}/activate?token=${code}`;
 
     const mailOptions = {
         from: `"StudyTrack Support" <${process.env.EMAIL_USER}>`,

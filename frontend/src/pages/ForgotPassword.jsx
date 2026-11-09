@@ -6,6 +6,7 @@ import { forgotPassword } from "../api/api";
 export default function ForgotPassword() {
     const [email, setEmail] = useState("");
     const [submitted, setSubmitted] = useState(false);
+    const [resetUrl, setResetUrl] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -15,7 +16,10 @@ export default function ForgotPassword() {
         setError(""); // Clear previous errors
 
         try {
-            await forgotPassword(email);
+            const res = await forgotPassword(email);
+            if (res && res.resetUrl) {
+                setResetUrl(res.resetUrl);
+            }
             setSubmitted(true);
         } catch (e) {
             console.error(e);
@@ -77,11 +81,24 @@ export default function ForgotPassword() {
                             <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
                         </div>
                         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Verifique seu Email!</h2>
-                        <p className="text-gray-500 dark:text-gray-400 mb-6">
+                        <p className="text-gray-500 dark:text-gray-400 mb-4">
                             Enviamos um link de recuperação para <strong>{email}</strong>.
                         </p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mb-8">
-                            (Como é um ambiente de demonstração, verifique o console do servidor se implementado ou apenas retorne ao login).
+                        {resetUrl && (
+                            <div className="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-xl border border-indigo-200 dark:border-indigo-700 text-left">
+                                <p className="text-xs text-indigo-800 dark:text-indigo-200 font-semibold mb-2">
+                                    💡 Link de Redefinição Direta (Ambiente Acadêmico/Avaliação):
+                                </p>
+                                <a
+                                    href={resetUrl}
+                                    className="block text-center w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-lg transition-colors shadow-sm"
+                                >
+                                    Acessar Tela de Redefinir Senha
+                                </a>
+                            </div>
+                        )}
+                        <p className="text-xs text-gray-400 dark:text-gray-500 mb-6">
+                            Caso não receba a mensagem em alguns minutos, verifique sua caixa de spam ou utilize o atalho de homologação acima.
                         </p>
                         <Link
                             to="/login"

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Lock, ArrowRight, ArrowLeft, CheckCircle } from "lucide-react";
+import { Lock, ArrowRight, ArrowLeft, CheckCircle, Eye, EyeOff } from "lucide-react";
 import { resetPassword } from "../api/api";
 
 export default function ResetPassword() {
@@ -10,6 +10,8 @@ export default function ResetPassword() {
 
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -34,8 +36,8 @@ export default function ResetPassword() {
             return;
         }
 
-        if (newPassword.length < 6) {
-            setError("A senha deve ter pelo menos 6 caracteres.");
+        if (newPassword.length < 8 || !/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+            setError("A senha deve conter no mínimo 8 caracteres mesclando letras e números.");
             setLoading(false);
             return;
         }
@@ -73,14 +75,23 @@ export default function ResetPassword() {
                                 <div className="relative">
                                     <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                                     <input
-                                        type="password"
+                                        type={showNewPassword ? "text" : "password"}
                                         required
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
-                                        placeholder="Nova senha"
+                                        className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                        placeholder="Nova senha (mín. 8 caracteres com letras e números)"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
                                         disabled={loading}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowNewPassword(!showNewPassword)}
+                                        className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                                        title={showNewPassword ? "Ocultar senha" : "Exibir senha"}
+                                        tabIndex={-1}
+                                    >
+                                        {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                             </div>
 
@@ -89,14 +100,23 @@ export default function ResetPassword() {
                                 <div className="relative">
                                     <Lock className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
                                     <input
-                                        type="password"
+                                        type={showConfirmPassword ? "text" : "password"}
                                         required
-                                        className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
-                                        placeholder="Confirme a senha"
+                                        className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                        placeholder="Confirme a nova senha"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                         disabled={loading}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                                        title={showConfirmPassword ? "Ocultar senha" : "Exibir senha"}
+                                        tabIndex={-1}
+                                    >
+                                        {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                             </div>
 
