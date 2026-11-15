@@ -29,22 +29,26 @@ export default function Sessions() {
         todayEnd.setHours(23, 59, 59, 999);
         const filteredRevisions = (revData || []).filter(r => !r.completed && new Date(r.scheduled_date) <= todayEnd);
         setRevisions(filteredRevisions);
-        if (activeSubs.length > 0 && !selectedSubject) setSelectedSubject(activeSubs[0].id);
+        if (linkedTask?.subject_id) {
+            setSelectedSubject(String(linkedTask.subject_id));
+        } else if (activeSubs.length > 0 && !selectedSubject) {
+            setSelectedSubject(String(activeSubs[0].id));
+        }
     }
 
     useEffect(() => {
         loadData();
     }, []);
 
-    // Prefill se tiver linked task
+    // Prefill se tiver linked task (DEF-01 Sessões: garante matéria vinculada selecionada mesmo após carregar lista)
     useEffect(() => {
         if (linkedTask) {
             setNotes(`Estudando para: ${linkedTask.title}`);
             if (linkedTask.subject_id) {
-                setSelectedSubject(linkedTask.subject_id);
+                setSelectedSubject(String(linkedTask.subject_id));
             }
         }
-    }, [linkedTask]);
+    }, [linkedTask, subjects]);
 
     const stopAndSave = () => {
         stopTimer();

@@ -11,6 +11,7 @@ const SECRET_KEY = process.env.JWT_SECRET || 'mysecretkey';
 let server;
 let baseUrl;
 let authToken;
+let testUserId;
 let createdSubjectId;
 
 test.before(async () => {
@@ -30,8 +31,8 @@ test.before(async () => {
       ['Subject Tester', testEmail, 'hashedpassword'],
       function (err) {
         if (err) return reject(err);
-        const userId = this.lastID || 1;
-        authToken = jwt.sign({ id: userId, email: testEmail }, SECRET_KEY, { expiresIn: '1h' });
+        testUserId = this.lastID || 1;
+        authToken = jwt.sign({ id: testUserId, email: testEmail }, SECRET_KEY, { expiresIn: '1h' });
         resolve();
       }
     );
@@ -39,6 +40,11 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  if (testUserId) {
+    await new Promise((resolve) => {
+      db.run("DELETE FROM users WHERE id = ?", [testUserId], () => resolve());
+    });
+  }
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -171,5 +177,40 @@ test.describe('Suíte de Testes de Matérias: Limite de Caracteres (DEF-03)', ()
       });
     });
     assert.ok(checkSessions && checkSessions.length > 0, 'As sessões de estudo da matéria arquivada devem ser preservadas');
+  });
+
+  test('DF09 (Bateria 5): Deve rejeitar matéria com descrição > 300 caracteres ou tags > 100 caracteres', async () => {
+    const resDesc = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Matéria Desc Longa',
+        description: 'D'.repeat(301),
+        color: '#4F46E5'
+      })
+    });
+    const dataDesc = await resDesc.json();
+    assert.strictEqual(resDesc.status, 400, 'Deveria retornar 400 para descrição > 300 caracteres');
+    assert.match(dataDesc.error || '', /descrição|300|caracteres/i);
+
+    const resTags = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Matéria Tags Longa',
+        description: 'Descrição normal',
+        tags: 'T'.repeat(101),
+        color: '#4F46E5'
+      })
+    });
+    const dataTags = await resTags.json();
+    assert.strictEqual(resTags.status, 400, 'Deveria retornar 400 para tags > 100 caracteres');
+    assert.match(dataTags.error || '', /tag|100|caracteres/i);
   });
 });

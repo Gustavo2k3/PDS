@@ -16,17 +16,23 @@ exports.createSubject = (req, res) => {
     return res.status(400).json({ error: "Nome da matéria é obrigatório." });
   }
 
-  // Validação de limite de caracteres (DEF-03 / RNF-004)
+  // Validação de limite de caracteres (DEF-03 / DF09 / RNF-004)
   if (name.trim().length > 50) {
     return res.status(400).json({ error: "O nome da matéria não pode exceder o limite de 50 caracteres." });
+  }
+  if (description && String(description).length > 300) {
+    return res.status(400).json({ error: "A descrição da matéria não pode exceder o limite de 300 caracteres." });
+  }
+  if (tags && String(tags).length > 100) {
+    return res.status(400).json({ error: "As tags/categorias da matéria não podem exceder o limite de 100 caracteres." });
   }
 
   db.run(
     "INSERT INTO subjects (user_id, name, description, color, tags, is_archived) VALUES (?, ?, ?, ?, ?, 0)",
-    [userId, name.trim(), description, color || '#4F46E5', tags || ''],
+    [userId, name.trim(), description ? String(description).trim() : '', color || '#4F46E5', tags ? String(tags).trim() : ''],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ id: this.lastID, userId, name: name.trim(), description, color, tags, is_archived: 0 });
+      res.status(201).json({ id: this.lastID, userId, name: name.trim(), description: description ? String(description).trim() : '', color, tags: tags ? String(tags).trim() : '', is_archived: 0 });
     }
   );
 };
@@ -40,18 +46,24 @@ exports.updateSubject = (req, res) => {
     return res.status(400).json({ error: "Nome da matéria é obrigatório." });
   }
 
-  // Validação de limite de caracteres (DEF-03 / RNF-004)
+  // Validação de limite de caracteres (DEF-03 / DF09 / RNF-004)
   if (name.trim().length > 50) {
     return res.status(400).json({ error: "O nome da matéria não pode exceder o limite de 50 caracteres." });
+  }
+  if (description && String(description).length > 300) {
+    return res.status(400).json({ error: "A descrição da matéria não pode exceder o limite de 300 caracteres." });
+  }
+  if (tags && String(tags).length > 100) {
+    return res.status(400).json({ error: "As tags/categorias da matéria não podem exceder o limite de 100 caracteres." });
   }
 
   db.run(
     "UPDATE subjects SET name = ?, description = ?, color = ?, tags = ? WHERE id = ? AND user_id = ?",
-    [name.trim(), description, color || '#4F46E5', tags || '', id, userId],
+    [name.trim(), description ? String(description).trim() : '', color || '#4F46E5', tags ? String(tags).trim() : '', id, userId],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
       if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
-      res.json({ success: true, id, name: name.trim(), description, color, tags });
+      res.json({ success: true, id, name: name.trim(), description: description ? String(description).trim() : '', color, tags: tags ? String(tags).trim() : '' });
     }
   );
 };

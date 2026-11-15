@@ -18,14 +18,34 @@ exports.createTask = (req, res) => {
   const { subject_id, title, description, due_date, estimated_hours, priority } = req.body;
   const userId = req.user.id;
 
-  if (!title || !subject_id) return res.status(400).json({ error: "Título e Matéria são obrigatórios." });
+  if (!title || !String(title).trim() || !subject_id) {
+    return res.status(400).json({ error: "Título e Matéria são obrigatórios." });
+  }
+
+  const cleanTitle = String(title).trim();
+  const cleanDescription = description ? String(description).trim() : "";
+
+  if (cleanTitle.length > 100) {
+    return res.status(400).json({ error: "O título da tarefa não pode exceder o limite de 100 caracteres." });
+  }
+
+  if (cleanDescription.length > 500) {
+    return res.status(400).json({ error: "A descrição da tarefa não pode exceder o limite de 500 caracteres." });
+  }
+
+  if (estimated_hours !== undefined && estimated_hours !== null && estimated_hours !== "") {
+    const hrs = parseFloat(estimated_hours);
+    if (isNaN(hrs) || hrs < 0 || hrs > 168) {
+      return res.status(400).json({ error: "As horas estimadas devem estar entre 0 e 168 horas." });
+    }
+  }
 
   db.run(
     "INSERT INTO tasks (user_id, subject_id, title, description, due_date, estimated_hours, priority) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [userId, subject_id, title, description, due_date, estimated_hours || null, priority || 'Medium'],
+    [userId, subject_id, cleanTitle, cleanDescription, due_date, estimated_hours || null, priority || 'Medium'],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ id: this.lastID, userId, subject_id, title, description, due_date, status: 'pending', estimated_hours, priority: priority || 'Medium' });
+      res.status(201).json({ id: this.lastID, userId, subject_id, title: cleanTitle, description: cleanDescription, due_date, status: 'pending', estimated_hours, priority: priority || 'Medium' });
     }
   );
 };

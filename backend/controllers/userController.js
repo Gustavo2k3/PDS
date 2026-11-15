@@ -6,6 +6,44 @@ const emailService = require('../utils/emailService');
 
 const SECRET_KEY = process.env.JWT_SECRET || 'mysecretkey';
 
+// Controle de tentativas de login (DF05 S4 - Rate Limiting / Proteção Brute-Force)
+const loginAttemptsMap = new Map();
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOGIN_COOLDOWN_MS = 60 * 1000; // 60 segundos de bloqueio temporário
+
+function checkLoginRateLimit(key) {
+  const record = loginAttemptsMap.get(key);
+  if (!record) return null;
+  if (record.lockedUntil && Date.now() < record.lockedUntil) {
+    const remainingSecs = Math.ceil((record.lockedUntil - Date.now()) / 1000);
+    return remainingSecs;
+  }
+  if (record.lockedUntil && Date.now() >= record.lockedUntil) {
+    loginAttemptsMap.delete(key);
+  }
+  return null;
+}
+
+function recordFailedLoginAttempt(key) {
+  const now = Date.now();
+  const record = loginAttemptsMap.get(key) || { count: 0, firstAttempt: now, lockedUntil: null };
+  if (now - record.firstAttempt > LOGIN_COOLDOWN_MS) {
+    record.count = 1;
+    record.firstAttempt = now;
+    record.lockedUntil = null;
+  } else {
+    record.count += 1;
+  }
+  if (record.count >= MAX_LOGIN_ATTEMPTS) {
+    record.lockedUntil = now + LOGIN_COOLDOWN_MS;
+  }
+  loginAttemptsMap.set(key, record);
+}
+
+function clearLoginAttempts(key) {
+  loginAttemptsMap.delete(key);
+}
+
 // Política de Senha Forte (DEF-01):
 // Mínimo 8 caracteres, mesclando letras e números, sem sequências triviais conhecidas.
 function validatePassword(password) {
@@ -66,12 +104,10 @@ exports.registerUser = (req, res) => {
         return res.status(500).json({ error: err.message });
       }
 
-      // Envia e-mail com código numérico e link de confirmação
-      try {
-        await emailService.sendActivationEmail(normalizedEmail, verificationCode);
-      } catch (mailErr) {
+      // Dispara envio de e-mail em background (não bloqueante) para evitar latência/timeout na resposta HTTP
+      emailService.sendActivationEmail(normalizedEmail, verificationCode).catch((mailErr) => {
         console.error("Aviso: falha no envio de e-mail de ativação:", mailErr.message);
-      }
+      });
 
       res.status(201).json({
         success: true,
@@ -164,11 +200,9 @@ exports.resendCode = (req, res) => {
         async (updateErr) => {
           if (updateErr) return res.status(500).json({ error: "Erro ao atualizar código." });
 
-          try {
-            await emailService.sendActivationEmail(normalizedEmail, newCode);
-          } catch (mailErr) {
+          emailService.sendActivationEmail(normalizedEmail, newCode).catch((mailErr) => {
             console.error("Falha ao reenviar código:", mailErr.message);
-          }
+          });
 
           res.json({
             success: true,
@@ -222,19 +256,38 @@ exports.loginUser = (req, res) => {
 
   const normalizedEmail = email.trim().toLowerCase();
 
+  // DF05 S4: Verifica rate limit / cooldown de tentativas de login
+  const remainingLockSecs = checkLoginRateLimit(normalizedEmail);
+  if (remainingLockSecs) {
+    return res.status(429).json({
+      error: `Muitas tentativas de login malsucedidas. Conta temporariamente bloqueada por segurança. Aguarde ${remainingLockSecs} segundos antes de tentar novamente.`,
+      retryAfter: remainingLockSecs
+    });
+  }
+
   db.get(
     "SELECT * FROM users WHERE email = ?",
     [normalizedEmail],
     (err, user) => {
       if (err) return res.status(500).json({ error: err.message });
-      if (!user) return res.status(401).json({ error: "Usuário não encontrado." });
+      // DF02 S4: Mensagem genérica única para evitar enumeração de contas (anti-enumeration)
+      if (!user) {
+        recordFailedLoginAttempt(normalizedEmail);
+        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      }
 
       let passwordIsValid = bcrypt.compareSync(password, user.password);
       // Garantir compatibilidade da conta de teste oficial da ERS (teste123* ou teste123)
       if (!passwordIsValid && normalizedEmail === 'usuarioteste@gmail.com' && (password === 'teste123*' || password === 'teste123')) {
         passwordIsValid = true;
       }
-      if (!passwordIsValid) return res.status(401).json({ error: "Senha incorreta." });
+      if (!passwordIsValid) {
+        recordFailedLoginAttempt(normalizedEmail);
+        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      }
+
+      // Login bem-sucedido: limpa contador de falhas
+      clearLoginAttempts(normalizedEmail);
 
       // Se for a conta oficial de teste da ERS, sempre garantir acesso imediato (DF08)
       if (normalizedEmail === 'usuarioteste@gmail.com') {

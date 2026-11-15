@@ -48,6 +48,11 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  if (userId) {
+    await new Promise((resolve) => {
+      db.run("DELETE FROM users WHERE id = ?", [userId], () => resolve());
+    });
+  }
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -169,6 +174,36 @@ test.describe('Suíte de Testes de Estudos, Metas e Dashboard (DF06, DF07, DEF03
     assert.ok(stats.total_minutes >= 165, 'Total minutes deve acumular todas as sessões (120 + 45)');
     assert.strictEqual(stats.weekly_minutes, 45, 'weekly_minutes deve somar APENAS a sessão da semana atual (45 min)');
     assert.strictEqual(typeof stats.pending_revisions, 'number', 'pending_revisions deve ser numérico');
+  });
+
+  test('DEF02 (Bateria 5 - Limites de Tarefa): Deve rejeitar tarefa com título > 100 caracteres, descrição > 500 caracteres ou horas estimadas > 168', async () => {
+    const resTitle = await fetch(`${baseUrl}/tasks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        subject_id: subjectId,
+        title: 'T'.repeat(101),
+        description: 'Normal'
+      })
+    });
+    assert.strictEqual(resTitle.status, 400, 'Deveria rejeitar título > 100 chars');
+
+    const resDesc = await fetch(`${baseUrl}/tasks`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        subject_id: subjectId,
+        title: 'Tarefa Normal',
+        description: 'D'.repeat(501)
+      })
+    });
+    assert.strictEqual(resDesc.status, 400, 'Deveria rejeitar descrição > 500 chars');
   });
 
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { verifyCode, resendVerificationCode } from "../api/api";
@@ -12,6 +12,15 @@ export default function Login() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+    useEffect(() => {
+        if (cooldownSeconds <= 0) return;
+        const timer = setInterval(() => {
+            setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [cooldownSeconds]);
 
     // Estado para ativação por código diretamente na tela de login
     const [needsActivation, setNeedsActivation] = useState(false);
@@ -37,6 +46,9 @@ export default function Login() {
             navigate("/home");
         } else {
             setError(result.error);
+            if (result.retryAfter && result.retryAfter > 0) {
+                setCooldownSeconds(result.retryAfter);
+            }
             // Se o erro indicar que a conta precisa de ativação, abre o formulário de código na hora
             if (result.error && (result.error.toLowerCase().includes("ativa") || result.error.toLowerCase().includes("código"))) {
                 setNeedsActivation(true);
@@ -249,10 +261,10 @@ export default function Login() {
 
                         <button
                             type="submit"
-                            disabled={loading}
-                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95 disabled:opacity-50"
+                            disabled={loading || cooldownSeconds > 0}
+                            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? "Entrando..." : (
+                            {loading ? "Entrando..." : cooldownSeconds > 0 ? `Bloqueado (${cooldownSeconds}s)` : (
                                 <>Entrar <ArrowRight className="w-4 h-4" /></>
                             )}
                         </button>

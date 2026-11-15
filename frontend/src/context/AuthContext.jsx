@@ -22,8 +22,9 @@ export function AuthProvider({ children }) {
             localStorage.setItem('user', JSON.stringify(data));
             return { success: true };
         } catch (error) {
-            const errorMsg = error.response?.data?.error || error.response?.data?.message || 'E-mail ou senha incorretos';
-            return { success: false, error: errorMsg };
+            const errorMsg = error.response?.data?.error || error.response?.data?.message || 'E-mail ou senha incorretos.';
+            const retryAfter = error.response?.data?.retryAfter || (error.response?.status === 429 ? 60 : 0);
+            return { success: false, error: errorMsg, retryAfter };
         }
     };
 

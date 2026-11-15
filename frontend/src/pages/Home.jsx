@@ -12,6 +12,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
   const [newGoalHours, setNewGoalHours] = useState("");
+  const [goalError, setGoalError] = useState("");
 
   const loadData = async () => {
     try {
@@ -29,18 +30,21 @@ export default function Home() {
   }, []);
 
   const handleUpdateGoal = async () => {
+    setGoalError("");
     const hours = parseInt(newGoalHours);
     if (isNaN(hours) || hours < 1 || hours > 168) {
-      return alert("A meta semanal deve ser um número entre 1 e 168 horas.");
+      setGoalError("O valor da meta semanal deve ser menor ou igual a 168 horas (entre 1 e 168 horas).");
+      return;
     }
 
     try {
       await apiSetGoal({ weekly_target_minutes: hours * 60 });
       setIsGoalModalOpen(false);
       setNewGoalHours("");
+      setGoalError("");
       loadData(); // Recarrega os dados
     } catch (e) {
-      alert(e.response?.data?.error || "Erro ao salvar meta.");
+      setGoalError(e.response?.data?.error || "Erro ao salvar meta.");
     }
   };
 
@@ -76,7 +80,7 @@ export default function Home() {
     stats.by_subject.forEach(sub => {
       const hrs = Math.floor(sub.minutes / 60);
       const mins = sub.minutes % 60;
-      const timeStr = hrs > 0 ? `${hrs}h ${mins}min` : `${mins}min`;
+      const timeStr = `${hrs}h ${mins}min`;
       const displayName = sub.name.length > 45 ? `${sub.name.substring(0, 42)}...` : sub.name;
       tableRows.push([displayName, `${sub.minutes} min`, timeStr]);
     });
@@ -114,9 +118,10 @@ export default function Home() {
 
   if (loading) return <div className="text-center p-10 text-gray-500 dark:text-gray-400">Carregando seus dados...</div>;
 
-  // Prepara dados para o gráfico
+  // Prepara dados para o gráfico (DF03 S4: trunca nomes longos de resíduos antigos para não quebrar a legenda)
   const chartData = stats?.by_subject?.map(s => ({
-    name: s.name,
+    name: s.name && s.name.length > 45 ? `${s.name.substring(0, 42)}...` : s.name,
+    fullName: s.name,
     value: Number(s.minutes),
     color: s.color || '#4F46E5'
   })) || [];
@@ -163,6 +168,7 @@ export default function Home() {
             <button
               onClick={() => {
                 setNewGoalHours(stats?.goal ? Math.round(stats.goal / 60).toString() : "");
+                setGoalError("");
                 setIsGoalModalOpen(true);
               }}
               className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-colors flex items-center gap-1"
@@ -283,14 +289,24 @@ export default function Home() {
               type="number"
               min="1"
               max="168"
-              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-4 bg-white dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
+              className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-lg mb-2 bg-white dark:bg-gray-700 dark:text-white outline-none focus:ring-2 focus:ring-green-500"
               placeholder="Ex: 10 (máx 168h)"
               value={newGoalHours}
-              onChange={e => setNewGoalHours(e.target.value)}
+              onChange={e => {
+                setNewGoalHours(e.target.value);
+                setGoalError("");
+                e.target.setCustomValidity("");
+              }}
+              onInvalid={e => e.target.setCustomValidity("O valor deve estar entre 1 e 168 horas.")}
             />
-            <div className="flex gap-3 justify-end">
+            {goalError && (
+              <p className="text-xs text-red-600 dark:text-red-400 font-medium mb-3">
+                {goalError}
+              </p>
+            )}
+            <div className="flex gap-3 justify-end mt-2">
               <button
-                onClick={() => setIsGoalModalOpen(false)}
+                onClick={() => { setIsGoalModalOpen(false); setGoalError(""); }}
                 className="px-4 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
               >
                 Cancelar

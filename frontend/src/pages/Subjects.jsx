@@ -49,9 +49,17 @@ export default function Subjects() {
     e.preventDefault();
     if (!name.trim()) return;
 
-    // Validação preventiva client-side (DEF-03)
+    // Validação preventiva client-side (DEF-03 / DF09)
     if (name.trim().length > 50) {
       alert("O nome da matéria não pode exceder o limite de 50 caracteres (DEF-03).");
+      return;
+    }
+    if (description && description.length > 300) {
+      alert("A descrição da matéria não pode exceder o limite de 300 caracteres (DF09).");
+      return;
+    }
+    if (tags && tags.length > 100) {
+      alert("As tags/categorias da matéria não podem exceder o limite de 100 caracteres (DF09).");
       return;
     }
 
@@ -180,13 +188,13 @@ export default function Subjects() {
                   </div>
                 </div>
 
-                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-3">{s.description || "Sem descrição"}</p>
+                <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 break-words line-clamp-3">{s.description || "Sem descrição"}</p>
 
                 {s.tags && (
-                  <div className="flex flex-wrap items-center gap-2 mb-4">
-                    <Tag className="w-4 h-4 text-gray-400" />
-                    {s.tags.split(',').map(tag => (
-                      <span key={tag} className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md">
+                  <div className="flex flex-wrap items-center gap-2 mb-4 overflow-hidden">
+                    <Tag className="w-4 h-4 text-gray-400 shrink-0" />
+                    {s.tags.split(',').slice(0, 6).map((tag, idx) => (
+                      <span key={`${tag}-${idx}`} className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md max-w-[180px] truncate" title={tag.trim()}>
                         {tag.trim()}
                       </span>
                     ))}
@@ -247,21 +255,33 @@ export default function Subjects() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Descrição</label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Descrição</label>
+                  <span className={`text-xs font-mono ${description.length >= 300 ? 'text-red-500 font-bold' : description.length > 250 ? 'text-amber-500 font-medium' : 'text-gray-400'}`}>
+                    {description.length}/300
+                  </span>
+                </div>
                 <textarea
+                  maxLength={300}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"
-                  placeholder="Opcional..."
+                  placeholder="Opcional (máx. 300 caracteres)..."
                   rows="3"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tags / Categoria</label>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Tags / Categoria</label>
+                    <span className={`text-xs font-mono ${tags.length >= 100 ? 'text-red-500 font-bold' : tags.length > 80 ? 'text-amber-500 font-medium' : 'text-gray-400'}`}>
+                      {tags.length}/100
+                    </span>
+                  </div>
                   <input
                     type="text"
+                    maxLength={100}
                     value={tags}
                     onChange={e => setTags(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-gray-700 dark:text-white"

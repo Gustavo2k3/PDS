@@ -39,8 +39,8 @@ export default function Layout() {
       {/* Sidebar (Desktop fixa + gaveta Mobile) */}
       <Sidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
-      {/* Conteúdo Principal */}
-      <main className="flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto w-full">
+      {/* Conteúdo Principal (DEF-02 Layout: sem w-full somado a md:ml-64 para evitar barra de rolagem horizontal de 256px) */}
+      <main className="flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto overflow-x-hidden min-w-0">
         <div className="max-w-7xl mx-auto animate-fadeIn">
           <Outlet />
         </div>

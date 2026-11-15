@@ -28,7 +28,20 @@ test.after(async () => {
 test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail (DEF-01 e DEF-02)', () => {
   const timestamp = Date.now();
   const testEmail = `teste_tdd_${timestamp}@email.com`;
+  const createdEmails = [
+    testEmail,
+    `fraco_${timestamp}@email.com`,
+    `num_${timestamp}@email.com`
+  ];
   let verificationToken = null;
+
+  test.after(async () => {
+    for (const email of createdEmails) {
+      await new Promise((resolve) => {
+        db.run("DELETE FROM users WHERE email = ?", [email], () => resolve());
+      });
+    }
+  });
 
   test('DEF-01: Deve rejeitar cadastro com senha curta/fraca (123456)', async () => {
     const res = await fetch(`${baseUrl}/users/register`, {
@@ -210,6 +223,7 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
 
   test('DF08 / Contingência: Deve permitir ativação imediata com o código mestre acadêmico (123456)', async () => {
     const demoEmail = `demo_${Date.now()}@email.com`;
+    createdEmails.push(demoEmail);
     // Cadastrar usuário
     const regRes = await fetch(`${baseUrl}/users/register`, {
       method: 'POST',
@@ -275,5 +289,64 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.strictEqual(res.status, 200, 'Deveria retornar status 200');
     assert.ok(data.success);
     assert.ok(data.resetUrl, 'Deve disponibilizar resetUrl para homologação');
+  });
+
+  test('DF02 S4 (Bateria 5 - Anti-Enumeration): Login com e-mail inexistente e com senha errada devem retornar exatamente a mesma mensagem genérica', async () => {
+    const resNonExistent = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: `nao_existe_${Date.now()}@teste.com`,
+        password: 'QualquerSenha123!'
+      })
+    });
+    const dataNonExistent = await resNonExistent.json();
+    assert.strictEqual(resNonExistent.status, 401);
+
+    const resWrongPass = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        password: 'SenhaErrada999!'
+      })
+    });
+    const dataWrongPass = await resWrongPass.json();
+    assert.strictEqual(resWrongPass.status, 401);
+
+    assert.strictEqual(
+      dataNonExistent.error,
+      dataWrongPass.error,
+      'Mensagens de erro devem ser idênticas para evitar enumeração de usuários'
+    );
+    assert.match(dataNonExistent.error || '', /e-mail ou senha incorretos/i);
+  });
+
+  test('DF05 S4 (Bateria 5 - Rate Limiting / Cooldown): Deve bloquear temporariamente (429) após 5 tentativas consecutivas de login com senha incorreta', async () => {
+    const bruteEmail = `brute_${Date.now()}@teste.com`;
+    for (let i = 1; i <= 5; i++) {
+      const res = await fetch(`${baseUrl}/users/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: bruteEmail,
+          password: `Errada${i}000!`
+        })
+      });
+      assert.strictEqual(res.status, 401, `Tentativa ${i} deveria retornar 401`);
+    }
+
+    // 6ª tentativa deve ser bloqueada com 429 Too Many Requests
+    const blockedRes = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: bruteEmail,
+        password: 'Errada6000!'
+      })
+    });
+    const blockedData = await blockedRes.json();
+    assert.strictEqual(blockedRes.status, 429, '6ª tentativa seguida deve retornar HTTP 429 (bloqueio temporário/cooldown)');
+    assert.match(blockedData.error || '', /muitas tentativas|aguarde|bloquead/i);
   });
 });
