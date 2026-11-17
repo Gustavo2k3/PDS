@@ -560,20 +560,7 @@ def generate_docx():
     r_rec.font.size = Pt(8)
     r_rec.font.color.rgb = COLOR_DARK
 
-    # Assinaturas
-    p_sig = doc.add_paragraph()
-    p_sig.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_sig.paragraph_format.space_before = Pt(16)
-    p_sig.paragraph_format.space_after = Pt(0)
-    r_sig = p_sig.add_run(
-        "_____________________________________________          _____________________________________________\n"
-        "Gustavo de Almeida Sousa                              Profª. Dianne Dias Silva\n"
-        "Responsável Técnico / Avaliador                       Orientadora Acadêmica — PDS / UNIFAN"
-    )
-    r_sig.font.name = "Arial"
-    r_sig.font.size = Pt(8)
-    r_sig.font.color.rgb = RGBColor(107, 114, 128)
-
+    # Fim do documento docx
     doc.save(DOCX_PATH)
     print(f"Word gerado: {DOCX_PATH}")
 
@@ -815,21 +802,6 @@ def generate_pdf():
             color: #1F2937;
             width: 60%;
         }}
-
-        .signatures-container {{
-            margin-top: 18px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 7.8pt;
-            color: #4B5563;
-            text-align: center;
-        }}
-
-        .signature-line {{
-            width: 45%;
-            border-top: 1px solid #9CA3AF;
-            padding-top: 4px;
-        }}
     </style>
 </head>
 <body>
@@ -1029,17 +1001,6 @@ def generate_pdf():
             <strong>1. Implementação de Rate Limiting e Cooldown no Backend:</strong> Adicionar middleware como <code>express-rate-limit</code> na rota <code>POST /auth/login</code> com limite de 3 a 5 falhas consecutivas em janela de 15 minutos, retornando HTTP <code>429 Too Many Requests</code> com cabeçalho <code>Retry-After: 30</code> (ou 60 segundos). No frontend React/Vite, capturar o status 429, desabilitar os campos de entrada e o botão "Entrar" e renderizar uma contagem regressiva em tempo real.
             <br><br>
             <strong>2. Refatoração e Padronização do Componente de Select no Design System:</strong> Centralizar o menu suspenso em um componente compartilhado (ex.: <code>&lt;Select /&gt;</code> baseado em Tailwind CSS ou Radix UI). Ajustar a estilização para que, quando o Tema Claro estiver selecionado, a pseudoclasse <code>:hover</code> aplique fundo contrastante escuro com tipografia branca (ex.: <code>hover:bg-emerald-600 hover:text-white</code>) ou mantenha fundo suave com tipografia escura (ex.: <code>hover:bg-gray-100 hover:text-gray-900</code>), eliminando definitivamente o texto branco sobre fundo branco.
-        </div>
-
-        <div class="signatures-container">
-            <div class="signature-line">
-                <strong>Gustavo de Almeida Sousa</strong><br>
-                Responsável Técnico / Avaliador (UNIFAN)
-            </div>
-            <div class="signature-line">
-                <strong>Profª. Dianne Dias Silva</strong><br>
-                Orientadora Acadêmica — PDS
-            </div>
         </div>
     </div>
 
