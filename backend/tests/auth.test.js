@@ -322,9 +322,10 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     assert.match(dataNonExistent.error || '', /e-mail ou senha incorretos/i);
   });
 
-  test('DF05 S4 (Bateria 5 - Rate Limiting / Cooldown): Deve bloquear temporariamente (429) após 5 tentativas consecutivas de login com senha incorreta', async () => {
+  test('DF05 S4 (Bateria 5 - Rate Limiting / Cooldown): Deve bloquear temporariamente (429) na 3ª tentativa consecutiva com senha incorreta', async () => {
     const bruteEmail = `brute_${Date.now()}@teste.com`;
-    for (let i = 1; i <= 5; i++) {
+    // Tentativas 1 e 2 devem retornar 401 com contagem de tentativas
+    for (let i = 1; i <= 2; i++) {
       const res = await fetch(`${baseUrl}/users/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -334,19 +335,33 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
         })
       });
       assert.strictEqual(res.status, 401, `Tentativa ${i} deveria retornar 401`);
+      const data = await res.json();
+      assert.match(data.error || '', /tentativa/i);
     }
 
-    // 6ª tentativa deve ser bloqueada com 429 Too Many Requests
+    // 3ª tentativa deve ser bloqueada imediatamente com 429 Too Many Requests
     const blockedRes = await fetch(`${baseUrl}/users/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: bruteEmail,
-        password: 'Errada6000!'
+        password: 'Errada3000!'
       })
     });
     const blockedData = await blockedRes.json();
-    assert.strictEqual(blockedRes.status, 429, '6ª tentativa seguida deve retornar HTTP 429 (bloqueio temporário/cooldown)');
-    assert.match(blockedData.error || '', /muitas tentativas|aguarde|bloquead/i);
+    assert.strictEqual(blockedRes.status, 429, '3ª tentativa seguida deve retornar HTTP 429 (bloqueio temporário/cooldown)');
+    assert.strictEqual(blockedData.retryAfter, 30, 'Deve retornar retryAfter de 30 segundos');
+    assert.match(blockedData.error || '', /bloqueada|aguarde|30 segundos/i);
+
+    // Tentativa subsequente durante o cooldown deve continuar bloqueada com 429
+    const duringCooldownRes = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: bruteEmail,
+        password: 'Errada4000!'
+      })
+    });
+    assert.strictEqual(duringCooldownRes.status, 429, 'Tentativa subsequente durante o cooldown deve retornar 429');
   });
 });

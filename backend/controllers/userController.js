@@ -6,10 +6,10 @@ const emailService = require('../utils/emailService');
 
 const SECRET_KEY = process.env.JWT_SECRET || 'mysecretkey';
 
-// Controle de tentativas de login (DF05 S4 - Rate Limiting / Proteção Brute-Force)
+// Controle de tentativas de login (DF05 S4 - Rate Limiting / Proteção Brute-Force / Bloqueio Temporário)
 const loginAttemptsMap = new Map();
-const MAX_LOGIN_ATTEMPTS = 5;
-const LOGIN_COOLDOWN_MS = 60 * 1000; // 60 segundos de bloqueio temporário
+const MAX_LOGIN_ATTEMPTS = 3; // 3 tentativas antes do bloqueio temporário
+const LOGIN_COOLDOWN_MS = 30 * 1000; // 30 segundos de cooldown/bloqueio temporário
 
 function checkLoginRateLimit(key) {
   const record = loginAttemptsMap.get(key);
@@ -34,10 +34,20 @@ function recordFailedLoginAttempt(key) {
   } else {
     record.count += 1;
   }
+  let isLocked = false;
+  let remainingSecs = 0;
   if (record.count >= MAX_LOGIN_ATTEMPTS) {
     record.lockedUntil = now + LOGIN_COOLDOWN_MS;
+    isLocked = true;
+    remainingSecs = Math.ceil(LOGIN_COOLDOWN_MS / 1000);
   }
   loginAttemptsMap.set(key, record);
+  return {
+    locked: isLocked,
+    count: record.count,
+    remainingSecs,
+    remainingAttempts: Math.max(0, MAX_LOGIN_ATTEMPTS - record.count)
+  };
 }
 
 function clearLoginAttempts(key) {
@@ -270,10 +280,23 @@ exports.loginUser = (req, res) => {
     [normalizedEmail],
     (err, user) => {
       if (err) return res.status(500).json({ error: err.message });
-      // DF02 S4: Mensagem genérica única para evitar enumeração de contas (anti-enumeration)
+      // DF02 S4 / DF05 S4: Mensagem genérica com contagem de tentativas e bloqueio temporário (429) após 3 falhas
       if (!user) {
-        recordFailedLoginAttempt(normalizedEmail);
-        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+        const failure = recordFailedLoginAttempt(normalizedEmail);
+        if (failure.locked) {
+          return res.status(429).json({
+            error: `Muitas tentativas de login incorretas. Conta bloqueada temporariamente. Aguarde ${failure.remainingSecs} segundos antes de tentar novamente.`,
+            retryAfter: failure.remainingSecs
+          });
+        }
+        const warning = failure.count === 2
+          ? " (Tentativa 2 de 3 - Atenção: a próxima tentativa incorreta bloqueará o login por 30 segundos)"
+          : ` (Tentativa ${failure.count} de 3)`;
+        return res.status(401).json({
+          error: `E-mail ou senha incorretos.${warning}`,
+          failedAttempts: failure.count,
+          attemptsRemaining: failure.remainingAttempts
+        });
       }
 
       let passwordIsValid = bcrypt.compareSync(password, user.password);
@@ -282,8 +305,21 @@ exports.loginUser = (req, res) => {
         passwordIsValid = true;
       }
       if (!passwordIsValid) {
-        recordFailedLoginAttempt(normalizedEmail);
-        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+        const failure = recordFailedLoginAttempt(normalizedEmail);
+        if (failure.locked) {
+          return res.status(429).json({
+            error: `Muitas tentativas de login incorretas. Conta bloqueada temporariamente. Aguarde ${failure.remainingSecs} segundos antes de tentar novamente.`,
+            retryAfter: failure.remainingSecs
+          });
+        }
+        const warning = failure.count === 2
+          ? " (Tentativa 2 de 3 - Atenção: a próxima tentativa incorreta bloqueará o login por 30 segundos)"
+          : ` (Tentativa ${failure.count} de 3)`;
+        return res.status(401).json({
+          error: `E-mail ou senha incorretos.${warning}`,
+          failedAttempts: failure.count,
+          attemptsRemaining: failure.remainingAttempts
+        });
       }
 
       // Login bem-sucedido: limpa contador de falhas

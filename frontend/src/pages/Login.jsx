@@ -13,6 +13,7 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [cooldownSeconds, setCooldownSeconds] = useState(0);
+    const [failedCount, setFailedCount] = useState(0);
 
     useEffect(() => {
         if (cooldownSeconds <= 0) return;
@@ -33,6 +34,7 @@ export default function Login() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (cooldownSeconds > 0) return;
         setError("");
         setCodeError("");
         setCodeSuccess("");
@@ -43,11 +45,17 @@ export default function Login() {
         setLoading(false);
 
         if (result.success) {
+            setFailedCount(0);
             navigate("/home");
         } else {
+            const nextFails = failedCount + 1;
+            setFailedCount(nextFails);
             setError(result.error);
             if (result.retryAfter && result.retryAfter > 0) {
                 setCooldownSeconds(result.retryAfter);
+            } else if (nextFails >= 3) {
+                // Bloqueio temporário client-side preventivo após 3 falhas consecutivas
+                setCooldownSeconds(30);
             }
             // Se o erro indicar que a conta precisa de ativação, abre o formulário de código na hora
             if (result.error && (result.error.toLowerCase().includes("ativa") || result.error.toLowerCase().includes("código"))) {
@@ -125,7 +133,12 @@ export default function Login() {
                     <p className="text-gray-500 dark:text-gray-400">Entre para continuar seus estudos.</p>
                 </div>
 
-                {error && (
+                {cooldownSeconds > 0 ? (
+                    <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 rounded-lg text-sm text-center flex items-center justify-center gap-2 border border-red-300 dark:border-red-800 animate-pulse">
+                        <Lock className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+                        <span>Muitas tentativas incorretas. Acesso bloqueado por <strong>{cooldownSeconds}s</strong>.</span>
+                    </div>
+                ) : error && (
                     <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg text-sm text-center flex items-center justify-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{error}</span>
@@ -221,7 +234,8 @@ export default function Login() {
                                 <input
                                     type="email"
                                     required
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                    disabled={cooldownSeconds > 0}
+                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed"
                                     placeholder="seu@email.com"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
@@ -236,15 +250,17 @@ export default function Login() {
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     required
-                                    className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white"
+                                    disabled={cooldownSeconds > 0}
+                                    className="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-white dark:bg-gray-800 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed"
                                     placeholder="••••••••"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                 />
                                 <button
                                     type="button"
+                                    disabled={cooldownSeconds > 0}
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
+                                    className="absolute right-3 top-2.5 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer disabled:opacity-50"
                                     title={showPassword ? "Ocultar senha" : "Exibir senha"}
                                     tabIndex={-1}
                                 >
@@ -264,7 +280,11 @@ export default function Login() {
                             disabled={loading || cooldownSeconds > 0}
                             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? "Entrando..." : cooldownSeconds > 0 ? `Bloqueado (${cooldownSeconds}s)` : (
+                            {loading ? "Entrando..." : cooldownSeconds > 0 ? (
+                                <span className="flex items-center gap-2 font-mono">
+                                    <Lock className="w-4 h-4 animate-bounce" /> Bloqueado ({cooldownSeconds}s)
+                                </span>
+                            ) : (
                                 <>Entrar <ArrowRight className="w-4 h-4" /></>
                             )}
                         </button>

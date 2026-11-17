@@ -202,16 +202,13 @@ export default function Subjects() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-50 dark:border-gray-700">
-                <span className="text-xs font-medium px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300">
-                  ID: {s.id}
-                </span>
-                {s.is_archived === 1 && (
+              {s.is_archived === 1 && (
+                <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-50 dark:border-gray-700">
                   <span className="text-xs font-medium px-2 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 rounded-lg">
                     Arquivada (Histórico preservado)
                   </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
