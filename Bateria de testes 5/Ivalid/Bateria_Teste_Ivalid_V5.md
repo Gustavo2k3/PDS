@@ -1,122 +1,115 @@
 # Relatório de Testes de Software — 5ª Bateria (v5.0)
 
 **Sistema Avaliado:** Ivalid: Um Aplicativo para Combate ao Desperdício de Alimentos  
-**Módulos Avaliados:** Aplicativo do Cliente e Aplicativo Ivalid Entrega (Flutter/Dart — Android)  
-**Versão Avaliada:** 5.0 (Quinta Bateria de Testes / Homologação Mobile e Registro de Defeitos)  
-**Ambiente de Teste:** Emulador Android Pixel 6 Pro (Android API 37.2) e Smartphone Físico Android  
+**Versão Avaliada:** 5.0 (Quinta Bateria de Testes / Homologação Mobile e Auditoria de Segurança)  
+**Ambiente de Teste:** Aplicativo Móvel Android (Flutter/Dart) — Supabase Auth / PostgreSQL / Render  
 **Data da Execução:** 16 de novembro de 2026  
 **Autores do Sistema Avaliado:** Lucas Freitas Fé Silva, David Oliveira, Ricardo Gabriel e Maria Eduarda Viana  
 **Responsável Técnico / Avaliador:** Gustavo de Almeida Sousa (8º Período — Engenharia de Software)  
 **Orientadora Acadêmica:** Profª. Dianne Dias Silva  
 **Disciplina:** Prática em Desenvolvimento de Software (PDS) / Teste de Software  
 **Instituição:** Centro Universitário Alfredo Nasser (UNIFAN)  
-**Documentos de Referência:** Especificação de Requisitos de Software (ERS-IVALID v1.6), Planilha de Casos de Teste (Entrega Semanal 5) e Instrução do PDS (Instrução.md)  
+**Documentos de Referência:** Especificação de Requisitos de Software (ERS-IVALID v1.6) e Instrução da 5ª Bateria (Instrução.md)  
 
 ---
 
 ## 1. Caracterização do Sistema e Metodologia
 
-O ecossistema **Ivalid** é uma solução mobile completa voltada ao consumo sustentável e combate ao desperdício de alimentos. É composto pelo aplicativo principal do consumidor e pelo aplicativo especializado **Ivalid Entrega**, dedicado à logística de entregadores parceiros. O ecossistema opera sobre Flutter/Dart integrado a backend em Supabase e PostgreSQL.
+O **Ivalid** é uma plataforma móvel e web desenvolvida para combater o desperdício de alimentos, intermediando a comercialização de produtos próximos ao vencimento com descontos atrativos entre estabelecimentos comerciais e consumidores finais, além de canais para doação e entrega.
 
 ### Objetivos da 5ª Bateria de Testes:
-1. **Auditoria de Cálculos e Métricas de Impacto no App Cliente:** Verificar a acurácia da Calculadora de Impacto Social/Financeiro em projeções de 6 e 12 meses.
-2. **Avaliação Ergonômica e Acessibilidade no App Ivalid Entrega (WCAG 2.1):** Analisar a visibilidade e taxa de contraste do interruptor central de disponibilidade (Online/Offline) na tela inicial do entregador.
-3. **Validação de Entrada de Dados no Cadastro de Entregadores:** Verificar a existência de máscaras automáticas e prevenção de erros no preenchimento de campos de data no fluxo de onboarding.
-4. **Homologação de Regras de Carrinho e Estados Vazios (*Empty States*):** Validar a restrição de estoque conjunto (compra e doação) e a apresentação amigável de abas sem itens.
+1. **Auditoria de Internacionalização e Tratamento de Exceções (`RNF-004`, `Seção 6.2`):** Verificar se as mensagens de erro e bloqueio de segurança emitidas pelo backend de autenticação estão devidamente localizadas em Língua Portuguesa (pt-BR).
+2. **Validação de Unicidade Cadastral (`RF-001`, `RN-003`, `RNF-001`):** Avaliar a consistência do formulário de criação de conta frente à inserção de endereços de e-mail já registrados no banco de dados.
+3. **Avaliação da Resiliência do Mecanismo de Bloqueio por Força Bruta (`RNF-001`, `RF-002`):** Investigar se um dispositivo ou usuário com credenciais retidas temporariamente por atividade incomum consegue burlar as restrições de acesso através de rotas alternativas de cadastro com login automático.
+4. **Verificação da Experiência do Usuário no Catálogo de Ofertas:** Aferir a renderização dos itens em desconto e a integridade visual da interface em modo escuro.
 
 ---
 
 ## 2. Bloco 3: Especificação e Execução dos Testes
 
-| ID Caso | Requisito / Regra | Procedimento de Teste | Resultado Esperado | Resultado Obtido | Status | Defeito Associado |
+| ID | Requisito / Regra | Cenário de Teste / Procedimento | Resultado Esperado | Resultado Obtido | Status | Defeito Associado |
 | :---: | :---: | :--- | :--- | :--- | :---: | :---: |
-| **CT99** | RF-018<br>RN-012 | App Cliente: Acessar `Perfil > Seu impacto > Calculadora de impacto`, selecionar 3 itens/sem, 50% doação e período de 6 meses. | Exibir economia maior que zero proporcional aos 39 itens de consumo próprio (~R$ 3,49/item $\rightarrow$ ~R$ 136,11). | O sistema exibe 78 itens salvos (39 próprios, 39 doados), porém a Economia estimada permanece zerada (`R$ 0,00`). | **Reprovado** | **DF85 / IV5-DEF01** |
-| **CT100** | RF-018<br>RN-012 | App Cliente: Na Calculadora de impacto, alterar período para 12 meses (78 itens próprios, 78 doados). | Economia estimada deve ser positiva e dobrar em relação ao período semestral. | Economia estimada continua sendo renderizada como `R$ 0,00`, enquanto CO2 e água são calculados. | **Reprovado** | **DF85 / IV5-DEF01** |
-| **CT101** | RNF-004<br>WCAG 1.4.11 | App Ivalid Entrega: Abrir tela Início com entregador offline e localizar controle de disponibilidade. | Interruptor com contraste mínimo de 3:1 e rótulo claro indicando a ação de ficar online. | Controle aparece como contorno cinza muito claro (#E0E0E0 sobre #FFFFFF, contraste 1,4:1) quase invisível. | **Reprovado** | **DF86 / IV5-DEF02** |
-| **CT102** | RNF-004<br>Seção 6.2 | App Ivalid Entrega: No cadastro (Passo 1/6), digitar `18082005` no campo `Data de nascimento`. | Aplicar máscara dinâmica `dd/mm/aaaa` durante a digitação aceitando a data válida. | Texto permanece `18082005` sem barras e exibe alerta em vermelho *"Formato inválido"*, bloqueando o avanço. | **Reprovado** | **DF87 / IV5-DEF03** |
-| **CT103** | RF-012<br>RN-008 | App Cliente: Carrinho com limite de estoque de 13 unidades, adicionando itens para compra e doação. | O limite de estoque deve consolidar a soma das unidades para consumo e para doação social. | Sistema barra adições excedentes com o aviso *"Limite de estoque atingido (13 un.)"* de forma precisa. | **Aprovado** | — |
-| **CT104** | RF-012<br>RN-001 | App Cliente: Carrinho — validação do cálculo total da compra com múltiplos itens e descontos. | Cálculo aritmético exato de subtotais e taxa de entrega sem divergências de centavos. | Valores conferidos perfeitamente: 3 itens a R$ 8,90 = R$ 26,70; +1 = R$ 35,60; total com 12 itens = R$ 115,70. | **Aprovado** | — |
-| **CT105** | RNF-004<br>Seção 6.2 | App Cliente: Acessar a aba `Flash` em momento que não há produtos cadastrados com até 10 dias de validade. | Apresentar estado vazio (*empty state*) com ilustração amigável e texto explicativo. | Exibe corretamente a mensagem *"Nenhuma oferta Flash no momento"* sem quebras de layout. | **Aprovado** | — |
-| **CT106** | RNF-004<br>Seção 6.2 | App Cliente: Tocar no ícone de sino de Notificações na Home quando não houver avisos recebidos. | Apresentar estado vazio limpo com atalho para configuração de preferências. | Exibe a mensagem *"Nenhuma notificação por enquanto"* e botão funcional para gerenciar preferências. | **Aprovado** | — |
+| **CT-01** | RNF-004<br>Seção 6.2<br>Heurística #2 | Na tela de login, submeter repetidas senhas incorretas com e-mail cadastrado (`yutobravo@gmail.com`) até ativar o bloqueio de segurança. | Exibir mensagem em português: *"Bloqueamos temporariamente as tentativas de login deste dispositivo por segurança. Tente novamente mais tarde."*. | O sistema exibiu texto cru em inglês do backend: *"We have blocked all requests from this device due to unusual activity. Try again later."*. | **Reprovado** | **IV5-DEF01** |
+| **CT-02** | RF-001<br>RN-003<br>RNF-001 | Acessar tela de cadastro (`/register`) e tentar criar nova conta informando exatamente o mesmo e-mail bloqueado (`yutobravo@gmail.com`). | O sistema deve barrar a submissão e emitir aviso de conflito: *"Este e-mail já está cadastrado. Por favor, faça login ou recupere sua senha."*. | O sistema não validou a duplicidade, não exibiu *"E-mail já cadastrado"* e aceitou submeter o formulário de cadastro. | **Reprovado** | **IV5-DEF02** |
+| **CT-03** | RNF-001<br>RF-002<br>Segurança | Submeter cadastro com e-mail bloqueado e verificar se a sessão do usuário consegue acessar o app durante o período de cooldown. | O bloqueio por força bruta/atividade suspeita deve ser mantido, impedindo criação de conta ou autologin até a expiração do prazo. | O sistema concluiu o cadastro e realizou login automático imediato (*"Olá, Teste"*), contornando 100% o bloqueio de segurança. | **Reprovado** | **IV5-DEF03** |
+| **CT-04** | RF-006<br>RF-010 | Navegar pela tela Inicial (Home) e inspecionar a listagem de ofertas próximas da validade. | Exibir produtos com preço original, preço promocional, dias restantes para vencimento e distância do comércio. | Produtos renderizados com êxito (*"Requeijão Cremoso 200g - R$ 8,90 - Vence em 23d"* a 7,2 km). | **Aprovado** | — |
+| **CT-05** | RF-012<br>RN-008 | Adicionar itens ao carrinho respeitando o limite físico de estoque da loja parceira. | Bloquear adições excedentes ao estoque disponível, somando unidades de compra e doação. | Sistema bloqueia adições com aviso de limite atingido com precisão. | **Aprovado** | — |
+| **CT-06** | RNF-004<br>Seção 6.2 | Inspecionar tipografia, ícones de navegação inferior e contraste cromático no tema escuro (*Dark Mode*). | Interface escura coesa com elementos legíveis e navegação inferior ergonômica. | Excelente contraste visual, ícones intuitivos e transições fluidas entre abas. | **Aprovado** | — |
 
 ---
 
 ## 3. Bloco 4: Registro e Classificação de Defeitos
 
-### 🔴 Defeito 01 (DF85 / IV5-DEF01)
-* **Título:** Calculadora de impacto mostra Economia `R$ 0,00` mesmo com itens de consumo próprio selecionados nos períodos de 6 e 12 meses.
-* **Casos de Teste Relacionados:** CT99 e CT100
-* **Requisitos Violados:** RF-018 (Impacto e histórico de economia do consumidor), RN-012 (Cálculo de economia estimada) e RNF-004 (Adequação funcional).
-* **Ambiente de Ocorrência:** Aplicativo do Cliente (Flutter) — Tela `Perfil` $\rightarrow$ `Seu impacto` $\rightarrow$ `Calculadora de impacto`.
+### 🔴 Defeito 01 (IV5-DEF01)
+* **Título:** Notificação de bloqueio temporário por tentativas excessivas no login exibida em idioma inglês (*"We have blocked all requests from this device..."*), quebrando a localização pt-BR.
+* **Caso de Teste Relacionado:** CT-01
+* **Requisitos Violados:** RNF-004 (Usabilidade e Acessibilidade), Heurística de Nielsen #2 (Correspondência entre o sistema e o mundo real) e Seção 6.2 da ERS (Interface padronizada em Português).
+* **Ambiente de Ocorrência:** Aplicativo Móvel Android — Tela de Login (`Bem-vindo de volta`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo Ivalid Cliente e navegar para a aba **Perfil**.
-  2. Tocar no cartão **Seu impacto**.
-  3. No modal da Calculadora, selecionar o ritmo de compra de **3 itens por semana** com proporção de **50% para doação**.
-  4. Selecionar o período de **6 meses** (39 itens de consumo próprio e 39 itens doados).
-  5. Inspecionar a seção "Resultado estimado" e ler o valor do campo **Economia**.
-  6. Repetir o teste alterando a chave de período para **12 meses** (78 itens de consumo próprio).
-* **Resultado Esperado:** O campo Economia deve apresentar um valor monetário positivo estimado e proporcional aos itens de consumo próprio. Como referência da própria tela, o usuário já economizou R$ 59,38 com 17 itens salvos (~R$ 3,49/item). Logo, para 39 itens a economia estimada deveria ser de aproximadamente **R$ 136,11** (6 meses) e **R$ 272,22** (12 meses).
-* **Resultado Obtido:** O aplicativo exibe **`R$ 0,00`** para ambos os períodos de 6 e 12 meses, calculando corretamente o volume de água e CO2 poupados, mas deixando o cálculo financeiro totalmente zerado.
-* **Impacto no Sistema:** Descredibiliza a proposta de valor do aplicativo e frustra o consumidor, que não visualiza o benefício financeiro de comprar produtos com desconto.
-* **Evidências do Defeito:**
-  * `evidencias/DEF01_calculadora_6_meses_economia_zero.png` (Economia R$ 0,00 com 39 itens em 6 meses)
-  * `evidencias/DEF01_calculadora_12_meses_economia_zero.png` (Economia R$ 0,00 com 78 itens em 12 meses)
-* **Severidade:** **Média** (Inconsistência funcional em funcionalidade promocional/motivacional).
-* **Prioridade:** **Média** (Ajuste de fórmula na controller Flutter).
+  1. Abrir o aplicativo móvel Ivalid.
+  2. Na tela de login, informar o e-mail cadastrado `yutobravo@gmail.com`.
+  3. Preencher propositalmente uma senha incorreta no campo Senha.
+  4. Pressionar o botão vermelho **Entrar** sucessivas vezes até disparar o mecanismo de proteção contra força bruta do backend.
+  5. Observar o alerta vermelho exibido entre os campos de credenciais e o botão Entrar.
+* **Resultado Esperado:** O aplicativo deve tratar e localizar a mensagem de retenção de segurança em língua portuguesa: *"Bloqueamos temporariamente as tentativas de login deste dispositivo por atividade incomum. Tente novamente mais tarde."*, mantendo a consistência do sistema.
+* **Resultado Obtido:** O aplicativo exibe uma caixa vermelha com mensagem crua em inglês retornada pelo provedor de autenticação: *"We have blocked all requests from this device due to unusual activity. Try again later."*, destoando completamente de todo o restante da interface.
+* **Impacto no Sistema:** Prejudica a usabilidade e gera estranheza no usuário brasileiro, que pode não compreender o motivo do bloqueio nem o tempo de espera necessário.
+* **Evidência do Defeito:**
+  * `evidencias/DEF01_bloqueio_login_mensagem_em_ingles.png`
+* **Severidade:** **Média** (Quebra de consistência linguística e internacionalização em mensagem de segurança).
+* **Prioridade:** **Média** (Tratamento simples de exceção no frontend com tradução do código de erro).
 * **Status:** **Aberto**
 
 ---
 
-### 🔴 Defeito 02 (DF86 / IV5-DEF02)
-* **Título:** Seletor de disponibilidade offline/online do Ivalid Entrega com baixíssimo contraste e quase invisível (violação WCAG 2.1).
-* **Caso de Teste Relacionado:** CT101
-* **Requisitos Violados:** RNF-004 (Acessibilidade e Usabilidade), WCAG 2.1 Critério 1.4.11 (Contraste de componentes de interface não-textuais $\ge$ 3:1) e Seção 6.2 da ERS.
-* **Ambiente de Ocorrência:** Aplicativo Ivalid Entrega (Flutter) — Tela `Início` (Home do entregador parceiro).
+### 🔴 Defeito 02 (IV5-DEF02)
+* **Título:** Formulário de cadastro de conta aceita endereço de e-mail já existente na base de dados (`yutobravo@gmail.com`) sem emitir alerta impeditivo de e-mail duplicado.
+* **Caso de Teste Relacionado:** CT-02
+* **Requisitos Violados:** RF-001 (Cadastro de Usuário Consumidor), RN-003 (Unicidade de Identificação de Usuário por E-mail) e RNF-001 (Integridade do Banco de Dados).
+* **Ambiente de Ocorrência:** Aplicativo Móvel Android — Tela de Registro (`Crie sua conta`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo **Ivalid Entrega** com uma conta de entregador previamente cadastrada e em estado **offline**.
-  2. Observar o cabeçalho e a área central do cartão de disponibilidade na tela inicial.
-  3. Localizar o interruptor responsável por conectar o profissional à rede de entregas.
-* **Resultado Esperado:** O seletor principal de disponibilidade deve ter destaque visual imediato, com contraste mínimo de 3:1 contra o fundo branco, contorno bem definido e texto explícito de apoio (ex: *"Ficar online"* / *"Disponível para entregas"*), permitindo ao entregador operar o app sob sol forte na rua.
-* **Resultado Obtido:** O seletor é renderizado com um contorno cinza extremamente claro (`#E0E0E0` sobre fundo `#FFFFFF`, relação de contraste de apenas **1,4:1**), sem preenchimento ou rótulo textual legível, parecendo um elemento desativado ou imperceptível.
-* **Impacto no Sistema:** Barreira severa de acessibilidade e usabilidade para o entregador motociclista/ciclista em trânsito, que pode acreditar que o sistema está travado ou que não é possível iniciar o turno de trabalho.
+  1. Na tela de login bloqueada, tocar no link inferior **Cadastre-se**.
+  2. Na tela "Crie sua conta", preencher o campo Nome completo com `Teste`.
+  3. No campo E-mail, inserir o endereço já cadastrado no sistema: `yutobravo@gmail.com`.
+  4. Preencher os campos Senha e Confirmar senha com `Teste10*`.
+  5. Marcar o aceite dos Termos de Uso e Política de Privacidade.
+  6. Tocar no botão vermelho **Criar conta**.
+* **Resultado Esperado:** O sistema deve verificar a existência prévia do e-mail no Supabase/banco de dados e barrar imediatamente a criação, exibindo notificação explicativa em vermelho: *"Este e-mail já está em uso. Por favor, entre com sua senha ou recupere seu acesso."*.
+* **Resultado Obtido:** O sistema não executou a validação de duplicidade, não informou que o e-mail já pertencia a uma conta existente e processou o envio do formulário sem restrições.
+* **Impacto no Sistema:** Permite a sobrescrita indevida de contas, corrupção da integridade de identidade dos usuários e criação de contas fantasmas duplicadas.
 * **Evidência do Defeito:**
-  * `evidencias/DEF02_entrega_seletor_offline_baixo_contraste.png`
-* **Severidade:** **Média** (Barreira de acessibilidade e visualização em botão primário).
-* **Prioridade:** **Média** (Ajuste de cores primárias e contraste no tema Flutter).
+  * `evidencias/DEF02_cadastro_com_mesmo_email_sem_bloqueio.png`
+* **Severidade:** **Alta** (Violação da regra de unicidade cadastral e integridade do banco).
+* **Prioridade:** **Alta** (Urgente para evitar anomalias de autenticação e contas sobrepostas).
 * **Status:** **Aberto**
 
 ---
 
-### 🔴 Defeito 03 (DF87 / IV5-DEF03)
-* **Título:** Campo "Data de nascimento" no cadastro do Ivalid Entrega carece de máscara dinâmica, aceita 18082005 e rejeita como formato inválido.
-* **Caso de Teste Relacionado:** CT102
-* **Requisitos Violados:** RNF-004 (Prevenção e tratamento de erros de entrada de dados) e Seção 6.2 da ERS (Formulários amigáveis no onboarding).
-* **Ambiente de Ocorrência:** Aplicativo Ivalid Entrega — Fluxo de Cadastro de Entregador (`Passo 1 de 6: Seus dados`).
+### 🔴 Defeito 03 (IV5-DEF03)
+* **Título:** Bypass crítico do bloqueio de segurança contra força bruta através do fluxo de cadastro com login automático imediato.
+* **Caso de Teste Relacionado:** CT-03
+* **Requisitos Violados:** RNF-001 (Segurança da Informação e Controle de Acesso) e RF-002 (Autenticação de Sessão).
+* **Ambiente de Ocorrência:** Fluxo integrado Cadastro $\rightarrow$ Tela Inicial (`/home`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo Ivalid Entrega e clicar em **Cadastrar como entregador**.
-  2. No Passo 1 de 6, preencher nome e tocar no campo **Data de nascimento** (`Inserir data`).
-  3. Utilizar o teclado numérico para digitar os 8 dígitos de uma data válida: `18082005`.
-  4. Tocar fora do campo ou tentar avançar para a próxima etapa.
-* **Resultado Esperado:** O campo de formulário deve aplicar máscara dinâmica automática (`dd/mm/aaaa`), inserindo as barras automaticamente conforme a digitação (`18/08/2005`), ou alternativamente fornecer um seletor visual de calendário (*DatePicker*), evitando rejeições por formato.
-* **Resultado Obtido:** O campo exibe os números brutos sem formatação (`18082005`) e imediatamente emite uma mensagem de erro em vermelho abaixo do campo: *"Formato inválido"*, bloqueando o avanço e forçando o candidato a adivinhar como inserir barras no teclado numérico mobile.
-* **Impacto no Sistema:** Aumento da taxa de atrito e abandono de novos entregadores parceiros durante a fase de cadastro no aplicativo.
+  1. Com o dispositivo e a conta bloqueados na tela de login por tentativas sucessivas de senha incorreta (*"We have blocked all requests from this device..."*).
+  2. Tocar em "Cadastre-se" e submeter o formulário de registro com o mesmo e-mail bloqueado (`yutobravo@gmail.com`).
+  3. Observar a resposta imediata da aplicação após o clique no botão Criar conta.
+* **Resultado Esperado:** O bloqueio temporário imposto pelo mecanismo de segurança deve ser consistente em todo o ecossistema de autenticação. Mesmo que um atacante tente cadastrar a conta bloqueada, o sistema deve manter o dispositivo restrito até a expiração do período de cooldown, impedindo o login automático.
+* **Resultado Obtido:** Ao submeter o formulário de cadastro, o aplicativo ignorou completamente a retenção de segurança ativa, gerou token de sessão e redirecionou o usuário de imediato para a tela Home com o cabeçalho *"Olá, Teste"*, concedendo acesso irrestrito ao catálogo, carrinho e pedidos sem qualquer bloqueio.
+* **Impacto no Sistema:** Falha grave de segurança (*Security Bypass*). Qualquer usuário ou agente malicioso cujo acesso seja bloqueado por força bruta pode burlar a restrição instantaneamente através da tela de cadastro, tornando ineficaz o controle de retenção de ataques.
 * **Evidência do Defeito:**
-  * `evidencias/DEF03_entrega_data_nascimento_sem_mascara.png`
-* **Severidade:** **Média** (Atrito impeditivo no funil de aquisição de entregadores).
-* **Prioridade:** **Média** (Aplicação do pacote `mask_text_input_formatter` no Flutter).
+  * `evidencias/DEF03_bypass_login_sucesso_apos_bloqueio.png`
+* **Severidade:** **Alta** (Vulnerabilidade de contorno de política de segurança de autenticação).
+* **Prioridade:** **Alta** (Correção urgente na cadeia de interceptação e autenticação).
 * **Status:** **Aberto**
 
 ---
 
 ## 4. Quadro Resumo da 5ª Bateria
 
-* **Total de Casos de Teste Executados:** 8 cenários formais mapeados
-* **Casos Aprovados:** 4 (50,0%)
-* **Casos Reprovados:** 4 (50,0%)
+* **Total de Casos de Teste Executados:** 6 cenários formais mapeados
+* **Casos Aprovados:** 3 (50,0% de conformidade)
+* **Casos Reprovados:** 3 (50,0% de taxa de falhas)
 * **Casos Bloqueados:** 0 (0,0%)
-* **Total de Defeitos Registrados (Bloco 4):** 3 defeitos formais (DF85, DF86 e DF87)
-* **Distribuição de Severidade:** 3 defeitos de severidade Média (0 Alta, 0 Baixa)
-* **Recomendações Técnicas:**
-  1. Corrigir a lógica de cálculo de economia financeira na Calculadora de Impacto (`SeuImpactoController.dart`);
-  2. Aumentar a espessura e contraste do switch de disponibilidade no app Entrega para conformidade com a WCAG 2.1;
-  3. Implementar formatação com máscara dinâmica `TextInputFormatter` no campo de data de nascimento.
+* **Total de Defeitos Registrados (Bloco 4):** 3 defeitos formais (IV5-DEF01, IV5-DEF02 e IV5-DEF03)
+* **Parecer Técnico do Avaliador:** A plataforma móvel Ivalid demonstrou boa fluidez no catálogo e navegação, contudo revelou brechas severas na integridade do fluxo de autenticação e cadastro, exigindo a tradução de mensagens de erro para pt-BR, validação rigorosa de e-mails duplicados e blindagem contra bypass de bloqueio por força bruta.

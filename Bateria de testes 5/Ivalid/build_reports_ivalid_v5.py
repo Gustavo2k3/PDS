@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Script de Geração dos Relatórios da 5ª Bateria de Testes do Ivalid (v5.0)
+Avaliação de Testes Executada por: Gustavo de Almeida Sousa
 Gera os formatos Markdown (.md), Microsoft Word (.docx) e Adobe PDF (.pdf)
-Atende com rigor metodológico às instruções da UNIFAN:
+Atende com rigor metodológico às instruções da UNIFAN (Instrução.md):
 - Bloco 3: Especificação e Execução (Aprovado / Reprovado / Bloqueado)
 - Bloco 4: Registro e Classificação de Defeitos (Título, Passos, Esperado, Obtido, Evidência, Severidade, Prioridade, Status)
 """
@@ -23,11 +24,10 @@ MD_PATH = os.path.join(BASE_DIR, "Bateria_Teste_Ivalid_V5.md")
 DOCX_PATH = os.path.join(BASE_DIR, "Bateria_Teste_Ivalid_V5.docx")
 PDF_PATH = os.path.join(BASE_DIR, "Bateria Testes Ivalid V5.pdf")
 
-# Imagens de evidências
-IMG_DEF01_6M = os.path.join(EVIDENCIAS_DIR, "DEF01_calculadora_6_meses_economia_zero.png")
-IMG_DEF01_12M = os.path.join(EVIDENCIAS_DIR, "DEF01_calculadora_12_meses_economia_zero.png")
-IMG_DEF02 = os.path.join(EVIDENCIAS_DIR, "DEF02_entrega_seletor_offline_baixo_contraste.png")
-IMG_DEF03 = os.path.join(EVIDENCIAS_DIR, "DEF03_entrega_data_nascimento_sem_mascara.png")
+# Imagens de evidências da avaliação
+IMG_DEF01 = os.path.join(EVIDENCIAS_DIR, "DEF01_bloqueio_login_mensagem_em_ingles.png")
+IMG_DEF02 = os.path.join(EVIDENCIAS_DIR, "DEF02_cadastro_com_mesmo_email_sem_bloqueio.png")
+IMG_DEF03 = os.path.join(EVIDENCIAS_DIR, "DEF03_bypass_login_sucesso_apos_bloqueio.png")
 
 def get_base64_image(image_path):
     if os.path.exists(image_path):
@@ -57,125 +57,118 @@ def generate_markdown():
     content = r"""# Relatório de Testes de Software — 5ª Bateria (v5.0)
 
 **Sistema Avaliado:** Ivalid: Um Aplicativo para Combate ao Desperdício de Alimentos  
-**Módulos Avaliados:** Aplicativo do Cliente e Aplicativo Ivalid Entrega (Flutter/Dart — Android)  
-**Versão Avaliada:** 5.0 (Quinta Bateria de Testes / Homologação Mobile e Registro de Defeitos)  
-**Ambiente de Teste:** Emulador Android Pixel 6 Pro (Android API 37.2) e Smartphone Físico Android  
+**Versão Avaliada:** 5.0 (Quinta Bateria de Testes / Homologação Mobile e Auditoria de Segurança)  
+**Ambiente de Teste:** Aplicativo Móvel Android (Flutter/Dart) — Supabase Auth / PostgreSQL / Render  
 **Data da Execução:** 16 de novembro de 2026  
 **Autores do Sistema Avaliado:** Lucas Freitas Fé Silva, David Oliveira, Ricardo Gabriel e Maria Eduarda Viana  
 **Responsável Técnico / Avaliador:** Gustavo de Almeida Sousa (8º Período — Engenharia de Software)  
 **Orientadora Acadêmica:** Profª. Dianne Dias Silva  
 **Disciplina:** Prática em Desenvolvimento de Software (PDS) / Teste de Software  
 **Instituição:** Centro Universitário Alfredo Nasser (UNIFAN)  
-**Documentos de Referência:** Especificação de Requisitos de Software (ERS-IVALID v1.6), Planilha de Casos de Teste (Entrega Semanal 5) e Instrução do PDS (Instrução.md)  
+**Documentos de Referência:** Especificação de Requisitos de Software (ERS-IVALID v1.6) e Instrução da 5ª Bateria (Instrução.md)  
 
 ---
 
 ## 1. Caracterização do Sistema e Metodologia
 
-O ecossistema **Ivalid** é uma solução mobile completa voltada ao consumo sustentável e combate ao desperdício de alimentos. É composto pelo aplicativo principal do consumidor e pelo aplicativo especializado **Ivalid Entrega**, dedicado à logística de entregadores parceiros. O ecossistema opera sobre Flutter/Dart integrado a backend em Supabase e PostgreSQL.
+O **Ivalid** é uma plataforma móvel e web desenvolvida para combater o desperdício de alimentos, intermediando a comercialização de produtos próximos ao vencimento com descontos atrativos entre estabelecimentos comerciais e consumidores finais, além de canais para doação e entrega.
 
 ### Objetivos da 5ª Bateria de Testes:
-1. **Auditoria de Cálculos e Métricas de Impacto no App Cliente:** Verificar a acurácia da Calculadora de Impacto Social/Financeiro em projeções de 6 e 12 meses.
-2. **Avaliação Ergonômica e Acessibilidade no App Ivalid Entrega (WCAG 2.1):** Analisar a visibilidade e taxa de contraste do interruptor central de disponibilidade (Online/Offline) na tela inicial do entregador.
-3. **Validação de Entrada de Dados no Cadastro de Entregadores:** Verificar a existência de máscaras automáticas e prevenção de erros no preenchimento de campos de data no fluxo de onboarding.
-4. **Homologação de Regras de Carrinho e Estados Vazios (*Empty States*):** Validar a restrição de estoque conjunto (compra e doação) e a apresentação amigável de abas sem itens.
+1. **Auditoria de Internacionalização e Tratamento de Exceções (`RNF-004`, `Seção 6.2`):** Verificar se as mensagens de erro e bloqueio de segurança emitidas pelo backend de autenticação estão devidamente localizadas em Língua Portuguesa (pt-BR).
+2. **Validação de Unicidade Cadastral (`RF-001`, `RN-003`, `RNF-001`):** Avaliar a consistência do formulário de criação de conta frente à inserção de endereços de e-mail já registrados no banco de dados.
+3. **Avaliação da Resiliência do Mecanismo de Bloqueio por Força Bruta (`RNF-001`, `RF-002`):** Investigar se um dispositivo ou usuário com credenciais retidas temporariamente por atividade incomum consegue burlar as restrições de acesso através de rotas alternativas de cadastro com login automático.
+4. **Verificação da Experiência do Usuário no Catálogo de Ofertas:** Aferir a renderização dos itens em desconto e a integridade visual da interface em modo escuro.
 
 ---
 
 ## 2. Bloco 3: Especificação e Execução dos Testes
 
-| ID Caso | Requisito / Regra | Procedimento de Teste | Resultado Esperado | Resultado Obtido | Status | Defeito Associado |
+| ID | Requisito / Regra | Cenário de Teste / Procedimento | Resultado Esperado | Resultado Obtido | Status | Defeito Associado |
 | :---: | :---: | :--- | :--- | :--- | :---: | :---: |
-| **CT99** | RF-018<br>RN-012 | App Cliente: Acessar `Perfil > Seu impacto > Calculadora de impacto`, selecionar 3 itens/sem, 50% doação e período de 6 meses. | Exibir economia maior que zero proporcional aos 39 itens de consumo próprio (~R$ 3,49/item $\rightarrow$ ~R$ 136,11). | O sistema exibe 78 itens salvos (39 próprios, 39 doados), porém a Economia estimada permanece zerada (`R$ 0,00`). | **Reprovado** | **DF85 / IV5-DEF01** |
-| **CT100** | RF-018<br>RN-012 | App Cliente: Na Calculadora de impacto, alterar período para 12 meses (78 itens próprios, 78 doados). | Economia estimada deve ser positiva e dobrar em relação ao período semestral. | Economia estimada continua sendo renderizada como `R$ 0,00`, enquanto CO2 e água são calculados. | **Reprovado** | **DF85 / IV5-DEF01** |
-| **CT101** | RNF-004<br>WCAG 1.4.11 | App Ivalid Entrega: Abrir tela Início com entregador offline e localizar controle de disponibilidade. | Interruptor com contraste mínimo de 3:1 e rótulo claro indicando a ação de ficar online. | Controle aparece como contorno cinza muito claro (#E0E0E0 sobre #FFFFFF, contraste 1,4:1) quase invisível. | **Reprovado** | **DF86 / IV5-DEF02** |
-| **CT102** | RNF-004<br>Seção 6.2 | App Ivalid Entrega: No cadastro (Passo 1/6), digitar `18082005` no campo `Data de nascimento`. | Aplicar máscara dinâmica `dd/mm/aaaa` durante a digitação aceitando a data válida. | Texto permanece `18082005` sem barras e exibe alerta em vermelho *"Formato inválido"*, bloqueando o avanço. | **Reprovado** | **DF87 / IV5-DEF03** |
-| **CT103** | RF-012<br>RN-008 | App Cliente: Carrinho com limite de estoque de 13 unidades, adicionando itens para compra e doação. | O limite de estoque deve consolidar a soma das unidades para consumo e para doação social. | Sistema barra adições excedentes com o aviso *"Limite de estoque atingido (13 un.)"* de forma precisa. | **Aprovado** | — |
-| **CT104** | RF-012<br>RN-001 | App Cliente: Carrinho — validação do cálculo total da compra com múltiplos itens e descontos. | Cálculo aritmético exato de subtotais e taxa de entrega sem divergências de centavos. | Valores conferidos perfeitamente: 3 itens a R$ 8,90 = R$ 26,70; +1 = R$ 35,60; total com 12 itens = R$ 115,70. | **Aprovado** | — |
-| **CT105** | RNF-004<br>Seção 6.2 | App Cliente: Acessar a aba `Flash` em momento que não há produtos cadastrados com até 10 dias de validade. | Apresentar estado vazio (*empty state*) com ilustração amigável e texto explicativo. | Exibe corretamente a mensagem *"Nenhuma oferta Flash no momento"* sem quebras de layout. | **Aprovado** | — |
-| **CT106** | RNF-004<br>Seção 6.2 | App Cliente: Tocar no ícone de sino de Notificações na Home quando não houver avisos recebidos. | Apresentar estado vazio limpo com atalho para configuração de preferências. | Exibe a mensagem *"Nenhuma notificação por enquanto"* e botão funcional para gerenciar preferências. | **Aprovado** | — |
+| **CT-01** | RNF-004<br>Seção 6.2<br>Heurística #2 | Na tela de login, submeter repetidas senhas incorretas com e-mail cadastrado (`yutobravo@gmail.com`) até ativar o bloqueio de segurança. | Exibir mensagem em português: *"Bloqueamos temporariamente as tentativas de login deste dispositivo por segurança. Tente novamente mais tarde."*. | O sistema exibiu texto cru em inglês do backend: *"We have blocked all requests from this device due to unusual activity. Try again later."*. | **Reprovado** | **IV5-DEF01** |
+| **CT-02** | RF-001<br>RN-003<br>RNF-001 | Acessar tela de cadastro (`/register`) e tentar criar nova conta informando exatamente o mesmo e-mail bloqueado (`yutobravo@gmail.com`). | O sistema deve barrar a submissão e emitir aviso de conflito: *"Este e-mail já está cadastrado. Por favor, faça login ou recupere sua senha."*. | O sistema não validou a duplicidade, não exibiu *"E-mail já cadastrado"* e aceitou submeter o formulário de cadastro. | **Reprovado** | **IV5-DEF02** |
+| **CT-03** | RNF-001<br>RF-002<br>Segurança | Submeter cadastro com e-mail bloqueado e verificar se a sessão do usuário consegue acessar o app durante o período de cooldown. | O bloqueio por força bruta/atividade suspeita deve ser mantido, impedindo criação de conta ou autologin até a expiração do prazo. | O sistema concluiu o cadastro e realizou login automático imediato (*"Olá, Teste"*), contornando 100% o bloqueio de segurança. | **Reprovado** | **IV5-DEF03** |
+| **CT-04** | RF-006<br>RF-010 | Navegar pela tela Inicial (Home) e inspecionar a listagem de ofertas próximas da validade. | Exibir produtos com preço original, preço promocional, dias restantes para vencimento e distância do comércio. | Produtos renderizados com êxito (*"Requeijão Cremoso 200g - R$ 8,90 - Vence em 23d"* a 7,2 km). | **Aprovado** | — |
+| **CT-05** | RF-012<br>RN-008 | Adicionar itens ao carrinho respeitando o limite físico de estoque da loja parceira. | Bloquear adições excedentes ao estoque disponível, somando unidades de compra e doação. | Sistema bloqueia adições com aviso de limite atingido com precisão. | **Aprovado** | — |
+| **CT-06** | RNF-004<br>Seção 6.2 | Inspecionar tipografia, ícones de navegação inferior e contraste cromático no tema escuro (*Dark Mode*). | Interface escura coesa com elementos legíveis e navegação inferior ergonômica. | Excelente contraste visual, ícones intuitivos e transições fluidas entre abas. | **Aprovado** | — |
 
 ---
 
 ## 3. Bloco 4: Registro e Classificação de Defeitos
 
-### 🔴 Defeito 01 (DF85 / IV5-DEF01)
-* **Título:** Calculadora de impacto mostra Economia `R$ 0,00` mesmo com itens de consumo próprio selecionados nos períodos de 6 e 12 meses.
-* **Casos de Teste Relacionados:** CT99 e CT100
-* **Requisitos Violados:** RF-018 (Impacto e histórico de economia do consumidor), RN-012 (Cálculo de economia estimada) e RNF-004 (Adequação funcional).
-* **Ambiente de Ocorrência:** Aplicativo do Cliente (Flutter) — Tela `Perfil` $\rightarrow$ `Seu impacto` $\rightarrow$ `Calculadora de impacto`.
+### 🔴 Defeito 01 (IV5-DEF01)
+* **Título:** Notificação de bloqueio temporário por tentativas excessivas no login exibida em idioma inglês (*"We have blocked all requests from this device..."*), quebrando a localização pt-BR.
+* **Caso de Teste Relacionado:** CT-01
+* **Requisitos Violados:** RNF-004 (Usabilidade e Acessibilidade), Heurística de Nielsen #2 (Correspondência entre o sistema e o mundo real) e Seção 6.2 da ERS (Interface padronizada em Português).
+* **Ambiente de Ocorrência:** Aplicativo Móvel Android — Tela de Login (`Bem-vindo de volta`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo Ivalid Cliente e navegar para a aba **Perfil**.
-  2. Tocar no cartão **Seu impacto**.
-  3. No modal da Calculadora, selecionar o ritmo de compra de **3 itens por semana** com proporção de **50% para doação**.
-  4. Selecionar o período de **6 meses** (39 itens de consumo próprio e 39 itens doados).
-  5. Inspecionar a seção "Resultado estimado" e ler o valor do campo **Economia**.
-  6. Repetir o teste alterando a chave de período para **12 meses** (78 itens de consumo próprio).
-* **Resultado Esperado:** O campo Economia deve apresentar um valor monetário positivo estimado e proporcional aos itens de consumo próprio. Como referência da própria tela, o usuário já economizou R$ 59,38 com 17 itens salvos (~R$ 3,49/item). Logo, para 39 itens a economia estimada deveria ser de aproximadamente **R$ 136,11** (6 meses) e **R$ 272,22** (12 meses).
-* **Resultado Obtido:** O aplicativo exibe **`R$ 0,00`** para ambos os períodos de 6 e 12 meses, calculando corretamente o volume de água e CO2 poupados, mas deixando o cálculo financeiro totalmente zerado.
-* **Impacto no Sistema:** Descredibiliza a proposta de valor do aplicativo e frustra o consumidor, que não visualiza o benefício financeiro de comprar produtos com desconto.
-* **Evidências do Defeito:**
-  * `evidencias/DEF01_calculadora_6_meses_economia_zero.png` (Economia R$ 0,00 com 39 itens em 6 meses)
-  * `evidencias/DEF01_calculadora_12_meses_economia_zero.png` (Economia R$ 0,00 com 78 itens em 12 meses)
-* **Severidade:** **Média** (Inconsistência funcional em funcionalidade promocional/motivacional).
-* **Prioridade:** **Média** (Ajuste de fórmula na controller Flutter).
+  1. Abrir o aplicativo móvel Ivalid.
+  2. Na tela de login, informar o e-mail cadastrado `yutobravo@gmail.com`.
+  3. Preencher propositalmente uma senha incorreta no campo Senha.
+  4. Pressionar o botão vermelho **Entrar** sucessivas vezes até disparar o mecanismo de proteção contra força bruta do backend.
+  5. Observar o alerta vermelho exibido entre os campos de credenciais e o botão Entrar.
+* **Resultado Esperado:** O aplicativo deve tratar e localizar a mensagem de retenção de segurança em língua portuguesa: *"Bloqueamos temporariamente as tentativas de login deste dispositivo por atividade incomum. Tente novamente mais tarde."*, mantendo a consistência do sistema.
+* **Resultado Obtido:** O aplicativo exibe uma caixa vermelha com mensagem crua em inglês retornada pelo provedor de autenticação: *"We have blocked all requests from this device due to unusual activity. Try again later."*, destoando completamente de todo o restante da interface.
+* **Impacto no Sistema:** Prejudica a usabilidade e gera estranheza no usuário brasileiro, que pode não compreender o motivo do bloqueio nem o tempo de espera necessário.
+* **Evidência do Defeito:**
+  * `evidencias/DEF01_bloqueio_login_mensagem_em_ingles.png`
+* **Severidade:** **Média** (Quebra de consistência linguística e internacionalização em mensagem de segurança).
+* **Prioridade:** **Média** (Tratamento simples de exceção no frontend com tradução do código de erro).
 * **Status:** **Aberto**
 
 ---
 
-### 🔴 Defeito 02 (DF86 / IV5-DEF02)
-* **Título:** Seletor de disponibilidade offline/online do Ivalid Entrega com baixíssimo contraste e quase invisível (violação WCAG 2.1).
-* **Caso de Teste Relacionado:** CT101
-* **Requisitos Violados:** RNF-004 (Acessibilidade e Usabilidade), WCAG 2.1 Critério 1.4.11 (Contraste de componentes de interface não-textuais $\ge$ 3:1) e Seção 6.2 da ERS.
-* **Ambiente de Ocorrência:** Aplicativo Ivalid Entrega (Flutter) — Tela `Início` (Home do entregador parceiro).
+### 🔴 Defeito 02 (IV5-DEF02)
+* **Título:** Formulário de cadastro de conta aceita endereço de e-mail já existente na base de dados (`yutobravo@gmail.com`) sem emitir alerta impeditivo de e-mail duplicado.
+* **Caso de Teste Relacionado:** CT-02
+* **Requisitos Violados:** RF-001 (Cadastro de Usuário Consumidor), RN-003 (Unicidade de Identificação de Usuário por E-mail) e RNF-001 (Integridade do Banco de Dados).
+* **Ambiente de Ocorrência:** Aplicativo Móvel Android — Tela de Registro (`Crie sua conta`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo **Ivalid Entrega** com uma conta de entregador previamente cadastrada e em estado **offline**.
-  2. Observar o cabeçalho e a área central do cartão de disponibilidade na tela inicial.
-  3. Localizar o interruptor responsável por conectar o profissional à rede de entregas.
-* **Resultado Esperado:** O seletor principal de disponibilidade deve ter destaque visual imediato, com contraste mínimo de 3:1 contra o fundo branco, contorno bem definido e texto explícito de apoio (ex: *"Ficar online"* / *"Disponível para entregas"*), permitindo ao entregador operar o app sob sol forte na rua.
-* **Resultado Obtido:** O seletor é renderizado com um contorno cinza extremamente claro (`#E0E0E0` sobre fundo `#FFFFFF`, relação de contraste de apenas **1,4:1**), sem preenchimento ou rótulo textual legível, parecendo um elemento desativado ou imperceptível.
-* **Impacto no Sistema:** Barreira severa de acessibilidade e usabilidade para o entregador motociclista/ciclista em trânsito, que pode acreditar que o sistema está travado ou que não é possível iniciar o turno de trabalho.
+  1. Na tela de login bloqueada, tocar no link inferior **Cadastre-se**.
+  2. Na tela "Crie sua conta", preencher o campo Nome completo com `Teste`.
+  3. No campo E-mail, inserir o endereço já cadastrado no sistema: `yutobravo@gmail.com`.
+  4. Preencher os campos Senha e Confirmar senha com `Teste10*`.
+  5. Marcar o aceite dos Termos de Uso e Política de Privacidade.
+  6. Tocar no botão vermelho **Criar conta**.
+* **Resultado Esperado:** O sistema deve verificar a existência prévia do e-mail no Supabase/banco de dados e barrar imediatamente a criação, exibindo notificação explicativa em vermelho: *"Este e-mail já está em uso. Por favor, entre com sua senha ou recupere seu acesso."*.
+* **Resultado Obtido:** O sistema não executou a validação de duplicidade, não informou que o e-mail já pertencia a uma conta existente e processou o envio do formulário sem restrições.
+* **Impacto no Sistema:** Permite a sobrescrita indevida de contas, corrupção da integridade de identidade dos usuários e criação de contas fantasmas duplicadas.
 * **Evidência do Defeito:**
-  * `evidencias/DEF02_entrega_seletor_offline_baixo_contraste.png`
-* **Severidade:** **Média** (Barreira de acessibilidade e visualização em botão primário).
-* **Prioridade:** **Média** (Ajuste de cores primárias e contraste no tema Flutter).
+  * `evidencias/DEF02_cadastro_com_mesmo_email_sem_bloqueio.png`
+* **Severidade:** **Alta** (Violação da regra de unicidade cadastral e integridade do banco).
+* **Prioridade:** **Alta** (Urgente para evitar anomalias de autenticação e contas sobrepostas).
 * **Status:** **Aberto**
 
 ---
 
-### 🔴 Defeito 03 (DF87 / IV5-DEF03)
-* **Título:** Campo "Data de nascimento" no cadastro do Ivalid Entrega carece de máscara dinâmica, aceita 18082005 e rejeita como formato inválido.
-* **Caso de Teste Relacionado:** CT102
-* **Requisitos Violados:** RNF-004 (Prevenção e tratamento de erros de entrada de dados) e Seção 6.2 da ERS (Formulários amigáveis no onboarding).
-* **Ambiente de Ocorrência:** Aplicativo Ivalid Entrega — Fluxo de Cadastro de Entregador (`Passo 1 de 6: Seus dados`).
+### 🔴 Defeito 03 (IV5-DEF03)
+* **Título:** Bypass crítico do bloqueio de segurança contra força bruta através do fluxo de cadastro com login automático imediato.
+* **Caso de Teste Relacionado:** CT-03
+* **Requisitos Violados:** RNF-001 (Segurança da Informação e Controle de Acesso) e RF-002 (Autenticação de Sessão).
+* **Ambiente de Ocorrência:** Fluxo integrado Cadastro $\rightarrow$ Tela Inicial (`/home`).
 * **Passos para Reprodução:**
-  1. Abrir o aplicativo Ivalid Entrega e clicar em **Cadastrar como entregador**.
-  2. No Passo 1 de 6, preencher nome e tocar no campo **Data de nascimento** (`Inserir data`).
-  3. Utilizar o teclado numérico para digitar os 8 dígitos de uma data válida: `18082005`.
-  4. Tocar fora do campo ou tentar avançar para a próxima etapa.
-* **Resultado Esperado:** O campo de formulário deve aplicar máscara dinâmica automática (`dd/mm/aaaa`), inserindo as barras automaticamente conforme a digitação (`18/08/2005`), ou alternativamente fornecer um seletor visual de calendário (*DatePicker*), evitando rejeições por formato.
-* **Resultado Obtido:** O campo exibe os números brutos sem formatação (`18082005`) e imediatamente emite uma mensagem de erro em vermelho abaixo do campo: *"Formato inválido"*, bloqueando o avanço e forçando o candidato a adivinhar como inserir barras no teclado numérico mobile.
-* **Impacto no Sistema:** Aumento da taxa de atrito e abandono de novos entregadores parceiros durante a fase de cadastro no aplicativo.
+  1. Com o dispositivo e a conta bloqueados na tela de login por tentativas sucessivas de senha incorreta (*"We have blocked all requests from this device..."*).
+  2. Tocar em "Cadastre-se" e submeter o formulário de registro com o mesmo e-mail bloqueado (`yutobravo@gmail.com`).
+  3. Observar a resposta imediata da aplicação após o clique no botão Criar conta.
+* **Resultado Esperado:** O bloqueio temporário imposto pelo mecanismo de segurança deve ser consistente em todo o ecossistema de autenticação. Mesmo que um atacante tente cadastrar a conta bloqueada, o sistema deve manter o dispositivo restrito até a expiração do período de cooldown, impedindo o login automático.
+* **Resultado Obtido:** Ao submeter o formulário de cadastro, o aplicativo ignorou completamente a retenção de segurança ativa, gerou token de sessão e redirecionou o usuário de imediato para a tela Home com o cabeçalho *"Olá, Teste"*, concedendo acesso irrestrito ao catálogo, carrinho e pedidos sem qualquer bloqueio.
+* **Impacto no Sistema:** Falha grave de segurança (*Security Bypass*). Qualquer usuário ou agente malicioso cujo acesso seja bloqueado por força bruta pode burlar a restrição instantaneamente através da tela de cadastro, tornando ineficaz o controle de retenção de ataques.
 * **Evidência do Defeito:**
-  * `evidencias/DEF03_entrega_data_nascimento_sem_mascara.png`
-* **Severidade:** **Média** (Atrito impeditivo no funil de aquisição de entregadores).
-* **Prioridade:** **Média** (Aplicação do pacote `mask_text_input_formatter` no Flutter).
+  * `evidencias/DEF03_bypass_login_sucesso_apos_bloqueio.png`
+* **Severidade:** **Alta** (Vulnerabilidade de contorno de política de segurança de autenticação).
+* **Prioridade:** **Alta** (Correção urgente na cadeia de interceptação e autenticação).
 * **Status:** **Aberto**
 
 ---
 
 ## 4. Quadro Resumo da 5ª Bateria
 
-* **Total de Casos de Teste Executados:** 8 cenários formais mapeados
-* **Casos Aprovados:** 4 (50,0%)
-* **Casos Reprovados:** 4 (50,0%)
+* **Total de Casos de Teste Executados:** 6 cenários formais mapeados
+* **Casos Aprovados:** 3 (50,0% de conformidade)
+* **Casos Reprovados:** 3 (50,0% de taxa de falhas)
 * **Casos Bloqueados:** 0 (0,0%)
-* **Total de Defeitos Registrados (Bloco 4):** 3 defeitos formais (DF85, DF86 e DF87)
-* **Distribuição de Severidade:** 3 defeitos de severidade Média (0 Alta, 0 Baixa)
-* **Recomendações Técnicas:**
-  1. Corrigir a lógica de cálculo de economia financeira na Calculadora de Impacto (`SeuImpactoController.dart`);
-  2. Aumentar a espessura e contraste do switch de disponibilidade no app Entrega para conformidade com a WCAG 2.1;
-  3. Implementar formatação com máscara dinâmica `TextInputFormatter` no campo de data de nascimento.
+* **Total de Defeitos Registrados (Bloco 4):** 3 defeitos formais (IV5-DEF01, IV5-DEF02 e IV5-DEF03)
+* **Parecer Técnico do Avaliador:** A plataforma móvel Ivalid demonstrou boa fluidez no catálogo e navegação, contudo revelou brechas severas na integridade do fluxo de autenticação e cadastro, exigindo a tradução de mensagens de erro para pt-BR, validação rigorosa de e-mails duplicados e blindagem contra bypass de bloqueio por força bruta.
 """
     with open(MD_PATH, "w", encoding="utf-8") as f:
         f.write(content)
@@ -202,21 +195,21 @@ def generate_docx():
     run_title = p_title.add_run("Relatório de Testes de Software — 5ª Bateria")
     run_title.font.size = Pt(20)
     run_title.font.bold = True
-    run_title.font.color.rgb = RGBColor(0x06, 0x5F, 0x46) # Verde Ivalid Escuro
+    run_title.font.color.rgb = RGBColor(0xDC, 0x26, 0x26) # Vermelho Ivalid
 
     p_sub = doc.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run_sub = p_sub.add_run("Bloco 3 (Especificação e Execução) e Bloco 4 (Registro de Defeitos)\nSistema Ivalid: Combate ao Desperdício de Alimentos — Versão 5.0")
     run_sub.font.size = Pt(12)
     run_sub.font.bold = True
-    run_sub.font.color.rgb = RGBColor(0x05, 0x96, 0x69)
+    run_sub.font.color.rgb = RGBColor(0xB9, 0x1C, 0x1C)
 
     # Tabela de Metadados
     meta_table = doc.add_table(rows=6, cols=2)
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     meta_data = [
-        ("Sistema Avaliado:", "Ivalid: Combate ao Desperdício de Alimentos (Cliente e Entrega)"),
-        ("Versão do Sistema:", "5.0 (Ambiente de Homologação Mobile — Flutter / Android)"),
+        ("Sistema Avaliado:", "Ivalid: Aplicativo para Combate ao Desperdício de Alimentos"),
+        ("Versão do Sistema:", "5.0 (Ambiente Mobile Android — Flutter / Supabase / PostgreSQL)"),
         ("Data da Execução:", "16 de novembro de 2026"),
         ("Avaliador / Autor:", "Gustavo de Almeida Sousa (8º Período — Engenharia de Software)"),
         ("Autores do Ivalid:", "Lucas Freitas Fé Silva, David Oliveira, Ricardo Gabriel e Maria Eduarda Viana"),
@@ -229,8 +222,8 @@ def generate_docx():
         c1.width = Inches(4.6)
         c0.paragraphs[0].add_run(k).bold = True
         c1.paragraphs[0].add_run(v)
-        set_cell_background(c0, "D1FAE5") # Verde menta claro
-        set_cell_background(c1, "F0FDF4")
+        set_cell_background(c0, "FEE2E2") # Vermelho suave
+        set_cell_background(c1, "FEF2F2")
         set_cell_margins(c0, 50, 50, 100, 100)
         set_cell_margins(c1, 50, 50, 100, 100)
 
@@ -241,10 +234,10 @@ def generate_docx():
     r = h1.add_run("1. INTRODUÇÃO E ESCOPO DA 5ª BATERIA")
     r.font.size = Pt(13)
     r.font.bold = True
-    r.font.color.rgb = RGBColor(0x06, 0x5F, 0x46)
+    r.font.color.rgb = RGBColor(0xDC, 0x26, 0x26)
 
     doc.add_paragraph(
-        "Este relatório formaliza os resultados da 5ª Bateria de Testes do ecossistema Ivalid, cobrindo tanto o aplicativo móvel do consumidor quanto o aplicativo operacional Ivalid Entrega. As avaliações tiveram como escopo prioritário a acurácia das métricas na Calculadora de Impacto Social, a acessibilidade visual do seletor de disponibilidade do entregador (WCAG 2.1) e a validação de formato no onboarding de parceiros."
+        "Este relatório documenta a execução formal da 5ª Bateria de Testes do sistema móvel Ivalid, realizada pelo avaliador Gustavo de Almeida Sousa. O escopo concentrou-se na auditoria do ecossistema de autenticação e segurança de contas, avaliando o comportamento do aplicativo frente ao bloqueio por força bruta (rate limiting), a localização linguística de mensagens de erro e a proteção de unicidade cadastral de e-mails."
     )
 
     # 2. BLOCO 3: ESPECIFICAÇÃO E EXECUÇÃO
@@ -252,9 +245,9 @@ def generate_docx():
     r = h2.add_run("2. BLOCO 3: ESPECIFICAÇÃO E EXECUÇÃO DOS TESTES")
     r.font.size = Pt(13)
     r.font.bold = True
-    r.font.color.rgb = RGBColor(0x06, 0x5F, 0x46)
+    r.font.color.rgb = RGBColor(0xDC, 0x26, 0x26)
 
-    table_ct = doc.add_table(rows=9, cols=5)
+    table_ct = doc.add_table(rows=7, cols=5)
     table_ct.alignment = WD_TABLE_ALIGNMENT.CENTER
     headers = ["ID / Req.", "Cenário de Teste", "Resultado Esperado", "Resultado Obtido", "Status"]
     col_widths = [Inches(1.0), Inches(1.8), Inches(1.8), Inches(1.8), Inches(0.8)]
@@ -267,18 +260,16 @@ def generate_docx():
         r = p.add_run(h)
         r.bold = True
         r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-        set_cell_background(cell, "065F46")
+        set_cell_background(cell, "DC2626")
         set_cell_margins(cell, 60, 60, 80, 80)
 
     ct_data = [
-        ("CT99\n(RF-018)", "Calculadora de impacto em 6 meses com 39 itens próprios.", "Economia estimada positiva e proporcional aos itens.", "Calcula água e CO2, mas Economia fica R$ 0,00.", "Reprovado"),
-        ("CT100\n(RF-018)", "Calculadora de impacto em 12 meses com 78 itens próprios.", "Economia proporcional ao dobro do período semestral.", "Economia estimada permanece exibindo R$ 0,00.", "Reprovado"),
-        ("CT101\n(RNF-004)", "Seletor de disponibilidade offline no Ivalid Entrega.", "Interruptor com contraste >= 3:1 e indicação clara.", "Contorno cinza claro (contraste 1,4:1) quase invisível.", "Reprovado"),
-        ("CT102\n(RNF-004)", "Digitar data '18082005' no cadastro de entregador.", "Aplicar máscara dinâmica dd/mm/aaaa sem rejeição.", "Texto fica sem barras e acusa 'Formato inválido'.", "Reprovado"),
-        ("CT103\n(RF-012)", "Limite de estoque somando compra e doação (13 un.).", "Consolidar compra e doação no teto do estoque.", "Aviso de limite atingido bloqueia adições excedentes.", "Aprovado"),
-        ("CT104\n(RF-012)", "Cálculo aritmético do total de compras no carrinho.", "Total exato somando preços unitários e descontos.", "Valores matematicamente corretos em todas as etapas.", "Aprovado"),
-        ("CT105\n(RNF-004)", "Aba Flash sem ofertas (estado vazio).", "Exibir mensagem clara de ausência de produtos Flash.", "Renderiza empty state amigável sem quebras de tela.", "Aprovado"),
-        ("CT106\n(RNF-004)", "Tela de Notificações sem avisos pendentes.", "Estado vazio informativo com atalho de preferências.", "Exibe 'Nenhuma notificação por enquanto' com botão.", "Aprovado")
+        ("CT-01\n(RNF-004)", "Notificação de bloqueio por tentativas de login incorretas.", "Mensagem clara em língua portuguesa informando o bloqueio temporário.", "Exibiu mensagem em inglês cru do backend ('We have blocked all requests...').", "Reprovado"),
+        ("CT-02\n(RF-001, RN-003)", "Criar conta com o mesmo e-mail já cadastrado (yutobravo@gmail.com).", "Rejeitar criação e emitir aviso de 'E-mail já cadastrado'.", "Não validou duplicidade e permitiu submeter cadastro com mesmo e-mail.", "Reprovado"),
+        ("CT-03\n(RNF-001, RF-002)", "Bypass de bloqueio de segurança através do fluxo de cadastro.", "Bloqueio deve persistir impedindo criação ou autologin imediato.", "Completou cadastro e logou automaticamente no app ('Olá, Teste').", "Reprovado"),
+        ("CT-04\n(RF-006, RF-010)", "Navegação e visualização de produtos com desconto na Home.", "Exibir itens em oferta com dias restantes de validade e distância.", "Itens renderizados com sucesso (Requeijão R$ 8,90 a 7,2 km).", "Aprovado"),
+        ("CT-05\n(RF-012, RN-008)", "Validação de limites de estoque de produtos no carrinho.", "Consolidar compra e doação respeitando o estoque máximo.", "Barra adições acima da capacidade com aviso claro de estoque.", "Aprovado"),
+        ("CT-06\n(RNF-004, Seção 6.2)", "Contraste cromático e navegação da barra inferior no tema escuro.", "Legibilidade e ergonomia visual adequadas no Dark Mode.", "Interface escura uniforme com bom contraste e boa usabilidade.", "Aprovado")
     ]
 
     for i, row_data in enumerate(ct_data):
@@ -298,8 +289,8 @@ def generate_docx():
                     r.font.color.rgb = RGBColor(0xB9, 0x1C, 0x1C)
                     set_cell_background(cell, "FEE2E2")
             else:
-                set_cell_background(cell, "F0FDF4" if i % 2 == 0 else "FFFFFF")
-            set_cell_margins(cell, 40, 40, 60, 60)
+                set_cell_background(cell, "FEF2F2" if i % 2 == 0 else "FFFFFF")
+            set_cell_margins(cell, 45, 45, 70, 70)
 
     doc.add_paragraph()
 
@@ -308,20 +299,20 @@ def generate_docx():
     r = h3.add_run("3. BLOCO 4: REGISTRO E CLASSIFICAÇÃO DE DEFEITOS DETECTADOS")
     r.font.size = Pt(13)
     r.font.bold = True
-    r.font.color.rgb = RGBColor(0x06, 0x5F, 0x46)
+    r.font.color.rgb = RGBColor(0xDC, 0x26, 0x26)
 
     # Defeito 01
     p_def1 = doc.add_paragraph()
-    r = p_def1.add_run("🔴 Registro de Defeito: DF85 (IV5-DEF01)")
+    r = p_def1.add_run("🔴 Registro de Defeito: IV5-DEF01")
     r.bold = True
     r.font.size = Pt(11.5)
     r.font.color.rgb = RGBColor(0xB9, 0x1C, 0x1C)
 
     def1_details = [
-        ("Título:", "Calculadora de impacto mostra Economia R$ 0,00 com itens de consumo próprio selecionados nos períodos de 6 e 12 meses."),
-        ("Passos para Reprodução:", "1. Abrir Perfil > Seu impacto.\n2. Na Calculadora, selecionar 3 itens/sem e 50% de doação.\n3. Selecionar período de 6 meses e ler campo Economia.\n4. Repetir com período de 12 meses."),
-        ("Resultado Esperado:", "Economia positiva e proporcional aos itens de consumo próprio (~R$ 136,11 em 6m e ~R$ 272,22 em 12m)."),
-        ("Resultado Obtido:", "O sistema exibe Economia 'R$ 0,00' em ambos os períodos, mesmo computando água e CO2."),
+        ("Título:", "Notificação de bloqueio temporário por tentativas excessivas no login exibida em idioma inglês ('We have blocked all requests from this device...')."),
+        ("Passos para Reprodução:", "1. Acessar a tela de login do app Ivalid.\n2. Inserir o e-mail yutobravo@gmail.com.\n3. Digitar senha incorreta sucessivas vezes até ativar o bloqueio de força bruta.\n4. Observar a mensagem de erro em vermelho."),
+        ("Resultado Esperado:", "Notificação traduzida para o português: 'Bloqueamos temporariamente as tentativas de login deste dispositivo por segurança. Tente novamente mais tarde.'."),
+        ("Resultado Obtido:", "Exibiu texto cru em inglês do backend: 'We have blocked all requests from this device due to unusual activity. Try again later.'."),
         ("Severidade:", "Média"),
         ("Prioridade:", "Média"),
         ("Status:", "Aberto")
@@ -332,13 +323,13 @@ def generate_docx():
         p.add_run(label + " ").bold = True
         p.add_run(val)
 
-    if os.path.exists(IMG_DEF01_6M):
+    if os.path.exists(IMG_DEF01):
         p_img = doc.add_paragraph()
         p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        doc.add_picture(IMG_DEF01_6M, width=Inches(3.2))
+        doc.add_picture(IMG_DEF01, width=Inches(3.2))
         p_cap = doc.add_paragraph()
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_cap = p_cap.add_run("Figura 1: Evidência DF85 — Calculadora de impacto com Economia R$ 0,00 em 6 meses.")
+        r_cap = p_cap.add_run("Figura 1: Evidência IV5-DEF01 — Mensagem de bloqueio por tentativas excessivas exibida em inglês.")
         r_cap.font.size = Pt(8.5)
         r_cap.font.italic = True
         r_cap.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
@@ -347,18 +338,18 @@ def generate_docx():
 
     # Defeito 02
     p_def2 = doc.add_paragraph()
-    r = p_def2.add_run("🔴 Registro de Defeito: DF86 (IV5-DEF02)")
+    r = p_def2.add_run("🔴 Registro de Defeito: IV5-DEF02")
     r.bold = True
     r.font.size = Pt(11.5)
     r.font.color.rgb = RGBColor(0xB9, 0x1C, 0x1C)
 
     def2_details = [
-        ("Título:", "Seletor de disponibilidade offline/online do Ivalid Entrega com baixíssimo contraste e quase invisível (WCAG 2.1)."),
-        ("Passos para Reprodução:", "1. Abrir o app Ivalid Entrega com entregador em estado offline.\n2. Observar a tela inicial e localizar o interruptor de ficar online."),
-        ("Resultado Esperado:", "Controle com contraste >= 3:1 e texto claro ('Ficar online') destacando a ação principal."),
-        ("Resultado Obtido:", "Contorno cinza claro (#E0E0E0 sobre #FFFFFF, contraste de apenas 1,4:1) quase invisível na tela."),
-        ("Severidade:", "Média"),
-        ("Prioridade:", "Média"),
+        ("Título:", "Formulário de cadastro de conta aceita endereço de e-mail já existente na base de dados (yutobravo@gmail.com) sem emitir alerta impeditivo de e-mail duplicado."),
+        ("Passos para Reprodução:", "1. Na tela de login, tocar em 'Cadastre-se'.\n2. Informar nome 'Teste' e o e-mail já cadastrado 'yutobravo@gmail.com'.\n3. Preencher senhas com 'Teste10*'.\n4. Clicar em 'Criar conta'."),
+        ("Resultado Esperado:", "O sistema deve rejeitar o cadastro com aviso claro: 'Este e-mail já está cadastrado. Por favor, faça login ou recupere sua senha.'."),
+        ("Resultado Obtido:", "O sistema não validou a unicidade do e-mail, não emitiu aviso de duplicidade e aceitou a submissão do formulário."),
+        ("Severidade:", "Alta"),
+        ("Prioridade:", "Alta"),
         ("Status:", "Aberto")
     ]
     for label, val in def2_details:
@@ -370,10 +361,10 @@ def generate_docx():
     if os.path.exists(IMG_DEF02):
         p_img = doc.add_paragraph()
         p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        doc.add_picture(IMG_DEF02, width=Inches(3.4))
+        doc.add_picture(IMG_DEF02, width=Inches(3.2))
         p_cap = doc.add_paragraph()
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_cap = p_cap.add_run("Figura 2: Evidência DF86 — Seletor de disponibilidade com baixo contraste no app de entregas.")
+        r_cap = p_cap.add_run("Figura 2: Evidência IV5-DEF02 — Cadastro submetido com e-mail já existente sem mensagem de duplicidade.")
         r_cap.font.size = Pt(8.5)
         r_cap.font.italic = True
         r_cap.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
@@ -382,18 +373,18 @@ def generate_docx():
 
     # Defeito 03
     p_def3 = doc.add_paragraph()
-    r = p_def3.add_run("🔴 Registro de Defeito: DF87 (IV5-DEF03)")
+    r = p_def3.add_run("🔴 Registro de Defeito: IV5-DEF03")
     r.bold = True
     r.font.size = Pt(11.5)
     r.font.color.rgb = RGBColor(0xB9, 0x1C, 0x1C)
 
     def3_details = [
-        ("Título:", "Campo 'Data de nascimento' no cadastro do Ivalid Entrega carece de máscara dinâmica, aceita 18082005 e acusa formato inválido."),
-        ("Passos para Reprodução:", "1. Abrir cadastro de entregador no app Ivalid Entrega (Passo 1/6).\n2. Digitar '18082005' no campo Data de nascimento.\n3. Tentar avançar no fluxo."),
-        ("Resultado Esperado:", "Aplicação automática de máscara dd/mm/aaaa convertendo para 18/08/2005 sem erros impeditivos."),
-        ("Resultado Obtido:", "Texto fica 18082005 sem barras e exibe mensagem em vermelho 'Formato inválido'."),
-        ("Severidade:", "Média"),
-        ("Prioridade:", "Média"),
+        ("Título:", "Bypass crítico do bloqueio de segurança contra força bruta através do fluxo de cadastro com login automático imediato."),
+        ("Passos para Reprodução:", "1. Estar com o dispositivo bloqueado no login ('We have blocked all requests...').\n2. Acessar a tela de cadastro e submeter o mesmo e-mail bloqueado.\n3. Observar o redirecionamento imediato para a tela inicial."),
+        ("Resultado Esperado:", "O bloqueio temporário deve persistir, impedindo autologin ou criação até a expiração do período de segurança."),
+        ("Resultado Obtido:", "O sistema contornou o bloqueio, gerou sessão e efetuou login imediato na tela Home ('Olá, Teste'), permitindo uso irrestrito."),
+        ("Severidade:", "Alta (Vulnerabilidade de Bypass)"),
+        ("Prioridade:", "Alta"),
         ("Status:", "Aberto")
     ]
     for label, val in def3_details:
@@ -408,7 +399,7 @@ def generate_docx():
         doc.add_picture(IMG_DEF03, width=Inches(3.2))
         p_cap = doc.add_paragraph()
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r_cap = p_cap.add_run("Figura 3: Evidência DF87 — Data digitada sem barras gerando mensagem de 'Formato inválido'.")
+        r_cap = p_cap.add_run("Figura 3: Evidência IV5-DEF03 — Bloqueio burlado com login automático realizado na Home ('Olá, Teste').")
         r_cap.font.size = Pt(8.5)
         r_cap.font.italic = True
         r_cap.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
@@ -420,16 +411,16 @@ def generate_docx():
     r = h4.add_run("4. QUADRO RESUMO E CONCLUSÃO DA 5ª BATERIA")
     r.font.size = Pt(13)
     r.font.bold = True
-    r.font.color.rgb = RGBColor(0x06, 0x5F, 0x46)
+    r.font.color.rgb = RGBColor(0xDC, 0x26, 0x26)
 
     table_res = doc.add_table(rows=5, cols=2)
     table_res.alignment = WD_TABLE_ALIGNMENT.CENTER
     res_data = [
-        ("Total de Casos de Teste Executados:", "8 cenários formais mapeados"),
-        ("Casos Aprovados:", "4 casos (50,0% de conformidade)"),
-        ("Casos Reprovados:", "4 casos (50,0% de taxa de falhas)"),
-        ("Total de Defeitos Registrados no Bloco 4:", "3 defeitos formais (DF85, DF86 e DF87)"),
-        ("Severidade Geral:", "3 defeitos de severidade Média (foco em usabilidade e acessibilidade).")
+        ("Total de Casos de Teste Executados:", "6 cenários formais mapeados"),
+        ("Casos Aprovados:", "3 casos (50,0% de conformidade com a ERS)"),
+        ("Casos Reprovados:", "3 casos (50,0% de taxa de falhas)"),
+        ("Total de Defeitos Registrados no Bloco 4:", "3 defeitos formais (IV5-DEF01, IV5-DEF02 e IV5-DEF03)"),
+        ("Gravidade Técnica:", "2 defeitos de alta severidade (Duplicidade e Bypass) e 1 defeito de usabilidade/i18n.")
     ]
     for i, (k, v) in enumerate(res_data):
         row = table_res.rows[i]
@@ -438,8 +429,8 @@ def generate_docx():
         c1.width = Inches(3.6)
         c0.paragraphs[0].add_run(k).bold = True
         c1.paragraphs[0].add_run(v)
-        set_cell_background(c0, "D1FAE5")
-        set_cell_background(c1, "F0FDF4")
+        set_cell_background(c0, "FEE2E2")
+        set_cell_background(c1, "FEF2F2")
         set_cell_margins(c0, 50, 50, 100, 100)
         set_cell_margins(c1, 50, 50, 100, 100)
 
@@ -447,8 +438,7 @@ def generate_docx():
     print(f"✅ Documento Word (.docx) gerado em: {DOCX_PATH}")
 
 def generate_pdf():
-    img_def01_6m_b64 = get_base64_image(IMG_DEF01_6M)
-    img_def01_12m_b64 = get_base64_image(IMG_DEF01_12M)
+    img_def01_b64 = get_base64_image(IMG_DEF01)
     img_def02_b64 = get_base64_image(IMG_DEF02)
     img_def03_b64 = get_base64_image(IMG_DEF03)
 
@@ -486,7 +476,7 @@ def generate_pdf():
 
         .header-box {{
             text-align: center;
-            border-bottom: 2.5px solid #059669;
+            border-bottom: 2.5px solid #DC2626;
             padding-bottom: 6px;
             margin-bottom: 10px;
         }}
@@ -494,7 +484,7 @@ def generate_pdf():
         .header-title {{
             font-size: 16pt;
             font-weight: bold;
-            color: #065F46;
+            color: #991B1B;
             margin: 0 0 2px 0;
             letter-spacing: 0.5px;
         }}
@@ -502,7 +492,7 @@ def generate_pdf():
         .header-subtitle {{
             font-size: 9.5pt;
             font-weight: bold;
-            color: #059669;
+            color: #DC2626;
             margin: 0;
         }}
 
@@ -519,22 +509,22 @@ def generate_pdf():
         }}
 
         .meta-label {{
-            background-color: #D1FAE5;
+            background-color: #FEE2E2;
             font-weight: bold;
-            color: #065F46;
+            color: #991B1B;
             width: 28%;
         }}
 
         .meta-value {{
-            background-color: #F0FDF4;
+            background-color: #FEF2F2;
             color: #1F2937;
         }}
 
         h2 {{
             font-size: 10.5pt;
             font-weight: bold;
-            color: #065F46;
-            border-left: 4px solid #059669;
+            color: #991B1B;
+            border-left: 4px solid #DC2626;
             padding-left: 8px;
             margin: 10px 0 6px 0;
             text-transform: uppercase;
@@ -553,12 +543,12 @@ def generate_pdf():
         }}
 
         .cases-table th {{
-            background-color: #065F46;
+            background-color: #991B1B;
             color: #FFFFFF;
             padding: 4px 5px;
             font-weight: bold;
             text-align: left;
-            border: 1px solid #065F46;
+            border: 1px solid #991B1B;
         }}
 
         .cases-table td {{
@@ -630,13 +620,6 @@ def generate_pdf():
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }}
 
-        .evidence-img-duo {{
-            max-height: 160px;
-            margin: 0 4px;
-            border: 1px solid #D1D5DB;
-            border-radius: 5px;
-        }}
-
         .evidence-caption {{
             font-size: 7.5pt;
             font-style: italic;
@@ -657,14 +640,14 @@ def generate_pdf():
         }}
 
         .summary-label {{
-            background-color: #D1FAE5;
+            background-color: #FEE2E2;
             font-weight: bold;
-            color: #065F46;
+            color: #991B1B;
             width: 45%;
         }}
 
         .summary-val {{
-            background-color: #F0FDF4;
+            background-color: #FEF2F2;
         }}
 
         .page-break {{
@@ -682,11 +665,11 @@ def generate_pdf():
     <table class="meta-table">
         <tr>
             <td class="meta-label">Sistema Avaliado:</td>
-            <td class="meta-value">Ivalid: Plataforma de Combate ao Desperdício (App Cliente e App Entrega)</td>
+            <td class="meta-value">Ivalid: Plataforma Mobile de Combate ao Desperdício de Alimentos</td>
         </tr>
         <tr>
             <td class="meta-label">Versão do Sistema:</td>
-            <td class="meta-value">5.0 (Ambiente de Homologação Mobile — Flutter / Android)</td>
+            <td class="meta-value">5.0 (Ambiente Mobile Android — Flutter / Supabase / PostgreSQL)</td>
         </tr>
         <tr>
             <td class="meta-label">Data da Execução:</td>
@@ -708,18 +691,18 @@ def generate_pdf():
 
     <h2>1. Introdução e Escopo da 5ª Bateria</h2>
     <p>
-        O presente relatório documenta a execução técnica da <strong>5ª Bateria de Testes do ecossistema Ivalid</strong>, cobrindo o aplicativo móvel do cliente e o aplicativo Ivalid Entrega. A atividade atende aos parâmetros do documento <em>Instrução.md</em>, aplicando a modelagem de casos e rastreabilidade pelo padrão do ISTQB e diretrizes de acessibilidade WCAG 2.1.
+        O presente relatório documenta a execução técnica da <strong>5ª Bateria de Testes do sistema móvel Ivalid</strong>, conduzida pelo avaliador Gustavo de Almeida Sousa em conformidade com o documento <em>Instrução.md</em>.
     </p>
     <p>
-        Foram prioritariamente investigadas: a acurácia matemática nas estimativas financeiras da Calculadora de Impacto, a conformidade de taxa de contraste do seletor de disponibilidade no app de entregas e a usabilidade de entrada de dados no formulário de cadastro de entregadores parceiros.
+        As atividades de teste focaram na robustez do fluxo de autenticação e proteção contra força bruta, na localização e consistência linguística das mensagens de erro e na garantia de integridade das regras de negócio que impedem a duplicação de cadastros e o contorno indevido de barreiras de segurança.
     </p>
 
     <h2>2. Bloco 3: Especificação e Execução dos Testes</h2>
     <table class="cases-table">
         <thead>
             <tr>
-                <th style="width: 11%;">ID / Req.</th>
-                <th style="width: 23%;">Cenário / Procedimento</th>
+                <th style="width: 12%;">ID / Req.</th>
+                <th style="width: 22%;">Cenário / Procedimento</th>
                 <th style="width: 26%;">Resultado Esperado</th>
                 <th style="width: 28%;">Resultado Obtido</th>
                 <th style="width: 12%; text-align: center;">Status</th>
@@ -727,59 +710,45 @@ def generate_pdf():
         </thead>
         <tbody>
             <tr>
-                <td><strong>CT99</strong><br><small>RF-018<br>RN-012</small></td>
-                <td>1. Abrir Perfil > Seu impacto.<br>2. Calculadora: 3 itens/sem, 50% doação, 6 meses.</td>
-                <td>Economia estimada positiva e proporcional aos 39 itens de consumo próprio (~R$ 136,11).</td>
-                <td>Computou 78 itens salvos (39 próprios e 39 doados), porém Economia fica zerada (`R$ 0,00`).</td>
+                <td><strong>CT-01</strong><br><small>RNF-004<br>Seção 6.2</small></td>
+                <td>1. Tela de login.<br>2. Submeter repetidas senhas incorretas até ativar bloqueio.</td>
+                <td>Mensagem em português claro informando retenção temporária por segurança.</td>
+                <td>Exibiu mensagem em inglês cru do backend: "We have blocked all requests from this device...".</td>
                 <td style="text-align: center;"><span class="badge-failed">Reprovado</span></td>
             </tr>
             <tr>
-                <td><strong>CT100</strong><br><small>RF-018<br>RN-012</small></td>
-                <td>1. Na Calculadora de impacto, alterar para 12 meses (78 itens próprios).</td>
-                <td>Economia deve dobrar proporcionalmente em relação ao período semestral (~R$ 272,22).</td>
-                <td>Economia estimada continua exibindo `R$ 0,00`, enquanto água e CO2 são calculados.</td>
+                <td><strong>CT-02</strong><br><small>RF-001<br>RN-003</small></td>
+                <td>1. Tela de cadastro.<br>2. Informar mesmo e-mail bloqueado (<code>yutobravo@gmail.com</code>).</td>
+                <td>Bloquear a criação emitindo alerta de "E-mail já cadastrado".</td>
+                <td>Não validou a existência do e-mail, não emitiu aviso e aceitou submeter o formulário.</td>
                 <td style="text-align: center;"><span class="badge-failed">Reprovado</span></td>
             </tr>
             <tr>
-                <td><strong>CT101</strong><br><small>RNF-004<br>WCAG 1.4.11</small></td>
-                <td>1. App Ivalid Entrega: Abrir Início com entregador offline.<br>2. Localizar controle online.</td>
-                <td>Interruptor com contraste mínimo de 3:1 e texto explícito indicando a ação de ficar online.</td>
-                <td>Controle aparece como contorno cinza claro (#E0E0E0 sobre #FFFFFF, contraste 1,4:1) quase invisível.</td>
+                <td><strong>CT-03</strong><br><small>RNF-001<br>RF-002</small></td>
+                <td>1. Submeter cadastro com o e-mail bloqueado no login.<br>2. Verificar se acessa o app.</td>
+                <td>O bloqueio temporário deve persistir, impedindo autologin ou criação durante o cooldown.</td>
+                <td>Completou cadastro e logou automaticamente na Home ("Olá, Teste"), burlando o bloqueio.</td>
                 <td style="text-align: center;"><span class="badge-failed">Reprovado</span></td>
             </tr>
             <tr>
-                <td><strong>CT102</strong><br><small>RNF-004<br>Seção 6.2</small></td>
-                <td>1. App Entrega: Cadastro Passo 1/6.<br>2. Digitar `18082005` em Data de nascimento.</td>
-                <td>Aplicar máscara automática `dd/mm/aaaa` durante a digitação aceitando a data válida.</td>
-                <td>Texto permanece sem barras e exibe alerta em vermelho "Formato inválido", impedindo o avanço.</td>
-                <td style="text-align: center;"><span class="badge-failed">Reprovado</span></td>
-            </tr>
-            <tr>
-                <td><strong>CT103</strong><br><small>RF-012<br>RN-008</small></td>
-                <td>1. Carrinho com limite de estoque de 13 unidades (itens de compra e doação).</td>
-                <td>O limite de estoque deve consolidar compra e doação no teto disponível.</td>
-                <td>Aviso de limite de estoque atingido (13 un.) barra adições excedentes com precisão.</td>
+                <td><strong>CT-04</strong><br><small>RF-006<br>RF-010</small></td>
+                <td>1. Navegar pela Home.<br>2. Inspecionar listagem de produtos com desconto.</td>
+                <td>Exibir itens em oferta com preço original, preço com desconto e validade.</td>
+                <td>Produtos renderizados com sucesso (Requeijão R$ 8,90 com 23d de validade a 7,2 km).</td>
                 <td style="text-align: center;"><span class="badge-approved">Aprovado</span></td>
             </tr>
             <tr>
-                <td><strong>CT104</strong><br><small>RF-012<br>RN-001</small></td>
-                <td>1. Validação do total do carrinho com 3, 4 e 12 itens promocionais.</td>
-                <td>Cálculo aritmético exato de subtotais e taxas sem discrepâncias de centavos.</td>
-                <td>Valores conferidos exatamente conforme cálculo manual: R$ 26,70, R$ 35,60 e R$ 115,70.</td>
+                <td><strong>CT-05</strong><br><small>RF-012<br>RN-008</small></td>
+                <td>1. Adicionar itens ao carrinho respeitando o limite físico de estoque.</td>
+                <td>Bloquear adições acima do estoque disponível, somando compra e doação.</td>
+                <td>Bloqueou adições excedentes com aviso de limite atingido de forma precisa.</td>
                 <td style="text-align: center;"><span class="badge-approved">Aprovado</span></td>
             </tr>
             <tr>
-                <td><strong>CT105</strong><br><small>RNF-004<br>Seção 6.2</small></td>
-                <td>1. Acessar aba Flash quando não houver produtos com até 10 dias.</td>
-                <td>Apresentar estado vazio amigável com mensagem explicativa clara.</td>
-                <td>Renderiza perfeitamente a mensagem "Nenhuma oferta Flash no momento".</td>
-                <td style="text-align: center;"><span class="badge-approved">Aprovado</span></td>
-            </tr>
-            <tr>
-                <td><strong>CT106</strong><br><small>RNF-004<br>Seção 6.2</small></td>
-                <td>1. Tocar no sino de Notificações da Home sem notificações pendentes.</td>
-                <td>Estado vazio com texto amigável e atalho de preferências.</td>
-                <td>Exibe "Nenhuma notificação por enquanto" e botão funcional de preferências.</td>
+                <td><strong>CT-06</strong><br><small>RNF-004<br>Seção 6.2</small></td>
+                <td>1. Inspecionar contraste e layout no modo escuro (Dark Theme).</td>
+                <td>Legibilidade cromática adequada e boa ergonomia da navegação inferior.</td>
+                <td>Interface escura coesa, ícones bem posicionados e boa usabilidade.</td>
                 <td style="text-align: center;"><span class="badge-approved">Aprovado</span></td>
             </tr>
         </tbody>
@@ -791,23 +760,22 @@ def generate_pdf():
 
     <!-- DEFEITO 01 -->
     <div class="defect-box">
-        <div class="defect-title">🔴 Defeito 01 (DF85 / IV5-DEF01) — Calculadora de impacto mostra Economia R$ 0,00 com itens de consumo próprio</div>
+        <div class="defect-title">🔴 Defeito 01 (IV5-DEF01) — Notificação de bloqueio por tentativas de login exibida em idioma inglês</div>
         <div class="defect-field"><strong>Passos para Reprodução:</strong>
             <ol style="margin: 3px 0 5px 18px; padding: 0;">
-                <li>Abrir o aplicativo Ivalid Cliente e acessar a aba <strong>Perfil</strong> $\rightarrow$ <strong>Seu impacto</strong>.</li>
-                <li>Na Calculadora, manter 3 itens por semana e 50% de doação.</li>
-                <li>Selecionar o período de <strong>6 meses</strong> e ler o campo <strong>Economia</strong> no bloco Resultado estimado.</li>
-                <li>Repetir o procedimento selecionando o período de <strong>12 meses</strong>.</li>
+                <li>Abrir o aplicativo Ivalid na tela de autenticação (Login).</li>
+                <li>Digitar o e-mail de usuário <code>yutobravo@gmail.com</code>.</li>
+                <li>Preencher senha incorreta repetidas vezes consecutivas até disparar o bloqueio por força bruta.</li>
+                <li>Observar o alerta vermelho exibido acima do botão Entrar.</li>
             </ol>
         </div>
-        <div class="defect-field"><strong>Resultado Esperado:</strong> Economia monetária positiva proporcional aos itens de consumo próprio (estimativa esperada de aproximadamente R$ 136,11 para 6 meses e R$ 272,22 para 12 meses, conforme histórico da própria tela de R$ 59,38 por 17 itens).</div>
-        <div class="defect-field"><strong>Resultado Obtido:</strong> O sistema calcula perfeitamente os litros de água e kg de CO2 poupados, porém a Economia estimada é renderizada como <code>R$ 0,00</code> nos dois períodos.</div>
+        <div class="defect-field"><strong>Resultado Esperado:</strong> Mensagem de segurança em português claro: <em>"Bloqueamos temporariamente as tentativas de login deste dispositivo por segurança. Tente novamente mais tarde."</em>.</div>
+        <div class="defect-field"><strong>Resultado Obtido:</strong> O sistema exibiu a mensagem crua em inglês do backend: <em>"We have blocked all requests from this device due to unusual activity. Try again later."</em>, quebrando a localização pt-BR.</div>
         <div class="defect-field"><strong>Severidade:</strong> Média &nbsp;|&nbsp; <strong>Prioridade:</strong> Média &nbsp;|&nbsp; <strong>Status:</strong> Aberto</div>
         
         <div class="evidence-img-container">
-            <img class="evidence-img-duo" src="{img_def01_6m_b64}" alt="DF85 6 Meses" />
-            <img class="evidence-img-duo" src="{img_def01_12m_b64}" alt="DF85 12 Meses" />
-            <div class="evidence-caption">Figura 1: Evidência DF85 — Calculadora de impacto exibindo Economia R$ 0,00 para 6 meses (39 itens) e 12 meses (78 itens).</div>
+            <img class="evidence-img" src="{img_def01_b64}" alt="Evidência IV5-DEF01" />
+            <div class="evidence-caption">Figura 1: Evidência IV5-DEF01 — Alerta de bloqueio de tentativas de login exibido em inglês no aplicativo brasileiro.</div>
         </div>
     </div>
 
@@ -815,20 +783,23 @@ def generate_pdf():
 
     <!-- DEFEITO 02 -->
     <div class="defect-box">
-        <div class="defect-title">🔴 Defeito 02 (DF86 / IV5-DEF02) — Seletor de disponibilidade offline/online do Ivalid Entrega quase invisível</div>
+        <div class="defect-title">🔴 Defeito 02 (IV5-DEF02) — Cadastro aceita e-mail já existente na base sem alerta de duplicidade</div>
         <div class="defect-field"><strong>Passos para Reprodução:</strong>
             <ol style="margin: 3px 0 5px 18px; padding: 0;">
-                <li>Abrir o aplicativo Ivalid Entrega com o entregador em estado offline.</li>
-                <li>Observar a área central superior da tela inicial (Home) e localizar o interruptor de disponibilidade.</li>
+                <li>Na tela de login, clicar em <strong>Cadastre-se</strong> para abrir a tela "Crie sua conta".</li>
+                <li>Preencher o campo Nome com <code>Teste</code>.</li>
+                <li>Inserir no campo E-mail o mesmo endereço já existente na base: <code>yutobravo@gmail.com</code>.</li>
+                <li>Preencher Senha e Confirmação com <code>Teste10*</code> e aceitar os termos.</li>
+                <li>Tocar no botão vermelho <strong>Criar conta</strong>.</li>
             </ol>
         </div>
-        <div class="defect-field"><strong>Resultado Esperado:</strong> Controle com contraste mínimo de 3:1 (WCAG 2.1 Critério 1.4.11) contra o fundo branco e rótulo claro (ex: "Ficar online"), destacando o controle principal de operação do entregador.</div>
-        <div class="defect-field"><strong>Resultado Obtido:</strong> O seletor aparece apenas como um contorno cinza claro (#E0E0E0 sobre #FFFFFF, contraste de apenas 1,4:1) sem rótulo visível, fazendo o botão central de ficar online parecer desativado ou imperceptível.</div>
-        <div class="defect-field"><strong>Severidade:</strong> Média &nbsp;|&nbsp; <strong>Prioridade:</strong> Média &nbsp;|&nbsp; <strong>Status:</strong> Aberto</div>
+        <div class="defect-field"><strong>Resultado Esperado:</strong> O sistema deve verificar a existência do e-mail no banco e barrar o registro com mensagem de erro impeditiva: <em>"Este e-mail já está cadastrado. Por favor, faça login ou recupere sua senha."</em>.</div>
+        <div class="defect-field"><strong>Resultado Obtido:</strong> O sistema não executou a validação de unicidade, não exibiu a mensagem de e-mail já cadastrado e aceitou submeter o cadastro.</div>
+        <div class="defect-field"><strong>Severidade:</strong> Alta &nbsp;|&nbsp; <strong>Prioridade:</strong> Alta &nbsp;|&nbsp; <strong>Status:</strong> Aberto</div>
 
         <div class="evidence-img-container">
-            <img class="evidence-img" src="{img_def02_b64}" alt="Evidência DF86" />
-            <div class="evidence-caption">Figura 2: Evidência DF86 — Seletor de disponibilidade offline com baixo contraste no app Ivalid Entrega.</div>
+            <img class="evidence-img" src="{img_def02_b64}" alt="Evidência IV5-DEF02" />
+            <div class="evidence-caption">Figura 2: Evidência IV5-DEF02 — Formulário de criação de conta submetido com e-mail já cadastrado sem barreira.</div>
         </div>
     </div>
 
@@ -836,22 +807,21 @@ def generate_pdf():
 
     <!-- DEFEITO 03 -->
     <div class="defect-box">
-        <div class="defect-title">🔴 Defeito 03 (DF87 / IV5-DEF03) — Data de nascimento no cadastro do Ivalid Entrega sem máscara dinâmica</div>
+        <div class="defect-title">🔴 Defeito 03 (IV5-DEF03) — Bypass crítico do bloqueio de segurança via cadastro com login automático imediato</div>
         <div class="defect-field"><strong>Passos para Reprodução:</strong>
             <ol style="margin: 3px 0 5px 18px; padding: 0;">
-                <li>Abrir o fluxo de cadastro do Ivalid Entrega (Passo 1 de 6 — Seus dados).</li>
-                <li>Tocar no campo de formulário <strong>Data de nascimento</strong>.</li>
-                <li>Digitar continuamente os 8 dígitos numéricos de uma data válida: <code>18082005</code>.</li>
-                <li>Tocar fora do campo ou tentar avançar para a próxima etapa.</li>
+                <li>Estar com o login bloqueado por atividade incomum na tela inicial.</li>
+                <li>Acessar a tela de cadastro e submeter o formulário com o mesmo e-mail bloqueado.</li>
+                <li>Observar a resposta e o redirecionamento imediato do aplicativo.</li>
             </ol>
         </div>
-        <div class="defect-field"><strong>Resultado Esperado:</strong> O campo deve aplicar máscara dinâmica automática <code>dd/mm/aaaa</code> durante a digitação (formatando como 18/08/2005), ou fornecer DatePicker, aceitando a data válida.</div>
-        <div class="defect-field"><strong>Resultado Obtido:</strong> O campo mantém o texto 18082005 sem barras e dispara a mensagem de erro em vermelho <em>"Formato inválido"</em>, bloqueando o cadastro do profissional.</div>
-        <div class="defect-field"><strong>Severidade:</strong> Média &nbsp;|&nbsp; <strong>Prioridade:</strong> Média &nbsp;|&nbsp; <strong>Status:</strong> Aberto</div>
+        <div class="defect-field"><strong>Resultado Esperado:</strong> O bloqueio de segurança deve ser consistente: contas ou dispositivos retidos por força bruta não podem ter autorização de acesso concedida por rotas secundárias até a expiração do prazo de retenção.</div>
+        <div class="defect-field"><strong>Resultado Obtido:</strong> O sistema permitiu a criação e efetuou login automático imediato, abrindo a tela Inicial com a saudação <em>"Olá, Teste 👋"</em> e acesso irrestrito ao catálogo, contornando 100% o bloqueio de segurança.</div>
+        <div class="defect-field"><strong>Severidade:</strong> Alta (Vulnerabilidade de Bypass) &nbsp;|&nbsp; <strong>Prioridade:</strong> Alta &nbsp;|&nbsp; <strong>Status:</strong> Aberto</div>
 
         <div class="evidence-img-container">
-            <img class="evidence-img" src="{img_def03_b64}" alt="Evidência DF87" />
-            <div class="evidence-caption">Figura 3: Evidência DF87 — Campo data de nascimento sem máscara exibindo erro de formato inválido.</div>
+            <img class="evidence-img" src="{img_def03_b64}" alt="Evidência IV5-DEF03" />
+            <div class="evidence-caption">Figura 3: Evidência IV5-DEF03 — Bloqueio de login burlado com sucesso através de autologin no cadastro ("Olá, Teste").</div>
         </div>
     </div>
 
@@ -859,23 +829,23 @@ def generate_pdf():
     <table class="summary-table">
         <tr>
             <td class="summary-label">Total de Casos de Teste Executados:</td>
-            <td class="summary-val"><strong>8 cenários formais mapeados</strong></td>
+            <td class="summary-val"><strong>6 cenários formais mapeados</strong></td>
         </tr>
         <tr>
             <td class="summary-label">Casos Aprovados:</td>
-            <td class="summary-val"><strong>4 casos (50,0% de conformidade com a ERS)</strong></td>
+            <td class="summary-val"><strong>3 casos (50,0% de conformidade com a ERS)</strong></td>
         </tr>
         <tr>
             <td class="summary-label">Casos Reprovados:</td>
-            <td class="summary-val"><strong>4 casos (50,0% de taxa de falhas)</strong></td>
+            <td class="summary-val"><strong>3 casos (50,0% de taxa de falhas)</strong></td>
         </tr>
         <tr>
             <td class="summary-label">Total de Defeitos Registrados (Bloco 4):</td>
-            <td class="summary-val"><strong>3 defeitos formais (DF85, DF86 e DF87)</strong></td>
+            <td class="summary-val"><strong>3 defeitos formais (IV5-DEF01, IV5-DEF02 e IV5-DEF03)</strong></td>
         </tr>
         <tr>
             <td class="summary-label">Recomendações Prioritárias:</td>
-            <td class="summary-val">1. Ajustar fórmula de cálculo de economia financeira na Calculadora de Impacto;<br>2. Adicionar contraste >= 3:1 e rótulo no switch de disponibilidade do Ivalid Entrega;<br>3. Integrar TextInputFormatter com máscara dd/mm/aaaa no formulário de cadastro.</td>
+            <td class="summary-val">1. Tratar e traduzir exceções do provedor de auth para português;<br>2. Implementar checagem prévia de e-mail existente na rota de cadastro;<br>3. Bloquear autologin no cadastro quando o dispositivo estiver sob retenção de rate limit.</td>
         </tr>
     </table>
 
@@ -887,7 +857,7 @@ def generate_pdf():
     print(f"✅ Documento PDF gerado com sucesso em: {PDF_PATH}")
 
 if __name__ == "__main__":
-    print("🚀 Iniciando geração dos relatórios da 5ª Bateria do Ivalid...")
+    print("🚀 Iniciando geração dos relatórios da 5ª Bateria do Ivalid (Avaliação Gustavo)...")
     generate_markdown()
     generate_docx()
     generate_pdf()
