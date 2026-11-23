@@ -107,6 +107,13 @@ export default function Register() {
         try {
             const res = await resendVerificationCode(email);
             setResending(false);
+            if (res.alreadyVerified || (res.message && res.message.toLowerCase().includes("já está ativada"))) {
+                setCodeSuccess(true);
+                setTimeout(() => {
+                    navigate("/login");
+                }, 1500);
+                return;
+            }
             setResendStatus(res.message || "Novo código enviado com sucesso para o seu e-mail!");
         } catch (err) {
             setResending(false);

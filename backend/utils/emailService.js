@@ -1,11 +1,22 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const nodemailer = require('nodemailer');
 
+const EMAIL_USER = process.env.EMAIL_USER || 'studytrack121@gmail.com';
+const EMAIL_PASS = process.env.EMAIL_PASS || 'cgepaxrgrwjipsdl';
+
 const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    family: 4,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        user: EMAIL_USER,
+        pass: EMAIL_PASS,
     },
     tls: {
         rejectUnauthorized: false
@@ -20,7 +31,7 @@ exports.sendResetEmail = async (toEmail, token) => {
     const resetLink = `${getFrontendBase()}/reset-password?token=${token}`;
 
     const mailOptions = {
-        from: `"StudyTrack Support" <${process.env.EMAIL_USER}>`,
+        from: `"StudyTrack Support" <${EMAIL_USER}>`,
         to: toEmail,
         subject: 'Recuperação de Senha - StudyTrack',
         html: `
@@ -39,15 +50,16 @@ exports.sendResetEmail = async (toEmail, token) => {
     };
 
     try {
-        if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        if (!EMAIL_USER || !EMAIL_PASS) {
             console.log("⚠️ EMAIL_USER ou EMAIL_PASS não configurados. Email não enviado.");
             console.log(`🔗 Link de recuperação (Simulação): ${resetLink}`);
-            return;
+            return { sent: false };
         }
         await transporter.sendMail(mailOptions);
         console.log(`📧 Email de recuperação enviado para ${toEmail}`);
+        return { sent: true };
     } catch (error) {
-        console.error("❌ Erro ao enviar email:", error);
+        console.error("❌ Erro ao enviar email:", error.message);
         throw error;
     }
 };
@@ -56,7 +68,7 @@ exports.sendActivationEmail = async (toEmail, code) => {
     const activationLink = `${getFrontendBase()}/activate?token=${code}`;
 
     const mailOptions = {
-        from: `"StudyTrack Support" <${process.env.EMAIL_USER}>`,
+        from: `"StudyTrack Support" <${EMAIL_USER}>`,
         to: toEmail,
         subject: `${code} é o seu código de confirmação - StudyTrack`,
         html: `
@@ -93,15 +105,17 @@ exports.sendActivationEmail = async (toEmail, code) => {
     };
 
     try {
-        if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        if (!EMAIL_USER || !EMAIL_PASS) {
             console.log("⚠️ EMAIL_USER ou EMAIL_PASS não configurados. Email não enviado.");
             console.log(`🔢 Código de ativação (Simulação): ${code}`);
             console.log(`🔗 Link de ativação (Simulação): ${activationLink}`);
-            return;
+            return { sent: false };
         }
         await transporter.sendMail(mailOptions);
         console.log(`📧 Email de ativação enviado para ${toEmail}`);
+        return { sent: true };
     } catch (error) {
-        console.error("❌ Erro ao enviar email de ativação:", error);
+        console.error("❌ Erro ao enviar email de ativação:", error.message);
+        return { sent: false, error: error.message };
     }
 };

@@ -105,7 +105,7 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
     });
   });
 
-  test('DEF-02: Deve bloquear login com conta pendente de ativação (is_verified = 0)', async () => {
+  test('DEF-02 / ST6-DEF01: Deve bloquear login com conta pendente de ativação (is_verified = 0) retornando needsActivation: true', async () => {
     const res = await fetch(`${baseUrl}/users/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -117,7 +117,8 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
 
     const data = await res.json();
     assert.strictEqual(res.status, 403, 'Deveria retornar 403 Forbidden para conta não verificada');
-    assert.match(data.error || '', /ativa|confirma/i, 'Mensagem deve indicar que a conta precisa ser ativada');
+    assert.strictEqual(data.needsActivation, true, 'Deve retornar flag explícita needsActivation: true apenas quando a conta não está ativada');
+    assert.match(data.error || '', /conta não ativada/i, 'Mensagem deve indicar que a conta não está ativada');
   });
 
   test('DEF-02: Deve rejeitar ativação com código de 6 dígitos incorreto via POST /users/verify-code', async () => {
@@ -363,5 +364,32 @@ test.describe('Suíte de Autenticação, Senhas Fortes e Verificação de E-mail
       })
     });
     assert.strictEqual(duringCooldownRes.status, 429, 'Tentativa subsequente durante o cooldown deve retornar 429');
+  });
+
+  test('ST6-DEF01 e ST6-DEF02 (Bateria 6): Erro na 1ª tentativa de senha não deve sinalizar needsActivation e reenvio de código para conta ativa deve retornar alreadyVerified: true', async () => {
+    // 1. Erro na 1ª tentativa de senha de conta já ativa (testEmail) deve retornar 401 sem needsActivation
+    const wrongPassRes = await fetch(`${baseUrl}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        password: 'SenhaIncorreta1 tentativa!'
+      })
+    });
+    const wrongPassData = await wrongPassRes.json();
+    assert.strictEqual(wrongPassRes.status, 401, '1ª tentativa de senha errada deve retornar 401');
+    assert.strictEqual(wrongPassData.needsActivation, undefined, 'Erro de senha nunca deve acionar needsActivation');
+
+    // 2. Reenviar código para conta já verificada deve retornar alreadyVerified: true
+    const resendActiveRes = await fetch(`${baseUrl}/users/resend-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail
+      })
+    });
+    const resendActiveData = await resendActiveRes.json();
+    assert.strictEqual(resendActiveRes.status, 200);
+    assert.strictEqual(resendActiveData.alreadyVerified, true, 'Deve retornar alreadyVerified: true quando a conta já estiver ativa');
   });
 });

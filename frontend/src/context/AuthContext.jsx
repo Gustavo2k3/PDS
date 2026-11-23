@@ -24,7 +24,12 @@ export function AuthProvider({ children }) {
         } catch (error) {
             const errorMsg = error.response?.data?.error || error.response?.data?.message || 'E-mail ou senha incorretos.';
             const retryAfter = error.response?.data?.retryAfter || (error.response?.status === 429 ? 60 : 0);
-            return { success: false, error: errorMsg, retryAfter };
+            const needsActivation = Boolean(
+                error.response?.data?.needsActivation ||
+                error.response?.status === 403 ||
+                errorMsg.toLowerCase().includes('conta não ativada')
+            );
+            return { success: false, error: errorMsg, retryAfter, needsActivation };
         }
     };
 

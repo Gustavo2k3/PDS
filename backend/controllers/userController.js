@@ -151,6 +151,7 @@ exports.verifyCode = (req, res) => {
       if (user.is_verified === 1 || user.is_verified === true) {
         return res.json({
           success: true,
+          alreadyVerified: true,
           message: "Esta conta já foi ativada! Você pode fazer login."
         });
       }
@@ -198,6 +199,7 @@ exports.resendCode = (req, res) => {
       if (user.is_verified === 1 || user.is_verified === true) {
         return res.json({
           success: true,
+          alreadyVerified: true,
           message: "Esta conta já está ativada. Você pode fazer login normalmente."
         });
       }
@@ -330,10 +332,11 @@ exports.loginUser = (req, res) => {
         user.is_verified = 1;
       }
 
-      // Validação de conta ativada (DEF-02)
+      // Validação de conta ativada (DEF-02 / ST6-DEF01)
       if (user.is_verified === 0 || user.is_verified === false) {
         return res.status(403).json({
-          error: "Conta não ativada. Digite o código de 6 dígitos enviado para seu e-mail para ativar seu acesso."
+          error: "Conta não ativada. Digite o código de 6 dígitos enviado para seu e-mail para ativar seu acesso.",
+          needsActivation: true
         });
       }
 

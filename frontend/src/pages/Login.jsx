@@ -48,18 +48,27 @@ export default function Login() {
             setFailedCount(0);
             navigate("/home");
         } else {
-            const nextFails = failedCount + 1;
-            setFailedCount(nextFails);
-            setError(result.error);
-            if (result.retryAfter && result.retryAfter > 0) {
-                setCooldownSeconds(result.retryAfter);
-            } else if (nextFails >= 3) {
-                // Bloqueio temporário client-side preventivo após 3 falhas consecutivas
-                setCooldownSeconds(30);
-            }
-            // Se o erro indicar que a conta precisa de ativação, abre o formulário de código na hora
-            if (result.error && (result.error.toLowerCase().includes("ativa") || result.error.toLowerCase().includes("código"))) {
+            // ST6-DEF01: Somente abrir a tela de ativação quando o backend indicar explicitamente que a conta não foi ativada (HTTP 403 / needsActivation).
+            // Nunca usar .includes("ativa") genérico, pois casa com a palavra "Tentativa" na mensagem de erro de senha!
+            const isUnverifiedAccount = Boolean(
+                result.needsActivation ||
+                (result.error && result.error.toLowerCase().includes("conta não ativada"))
+            );
+
+            if (isUnverifiedAccount) {
+                setFailedCount(0);
+                setError(result.error);
                 setNeedsActivation(true);
+            } else {
+                const nextFails = failedCount + 1;
+                setFailedCount(nextFails);
+                setError(result.error);
+                if (result.retryAfter && result.retryAfter > 0) {
+                    setCooldownSeconds(result.retryAfter);
+                } else if (nextFails >= 3) {
+                    // Bloqueio temporário client-side preventivo após 3 falhas consecutivas
+                    setCooldownSeconds(30);
+                }
             }
         }
     };
@@ -79,7 +88,7 @@ export default function Login() {
         try {
             const res = await verifyCode(email, cleanCode);
             if (res.success) {
-                setCodeSuccess("Conta ativada com sucesso! Entrando...");
+                setCodeSuccess(res.message || "Conta ativada com sucesso! Entrando...");
                 // Faz o login imediatamente com a senha já preenchida
                 setTimeout(async () => {
                     if (password) {
@@ -91,7 +100,7 @@ export default function Login() {
                     }
                     setNeedsActivation(false);
                     setError("");
-                }, 1200);
+                }, 1000);
             } else {
                 setCodeError(res.error || "Código inválido.");
             }
@@ -108,6 +117,13 @@ export default function Login() {
         setResendMessage("");
         try {
             const res = await resendVerificationCode(email);
+            if (res.alreadyVerified || (res.message && res.message.toLowerCase().includes("já está ativada"))) {
+                // ST6-DEF02: Se a conta já está ativa, fecha imediatamente o card de ativação e devolve o usuário ao formulário de login
+                setNeedsActivation(false);
+                setError("");
+                setCodeSuccess(res.message || "Esta conta já está ativada. Você pode fazer login normalmente.");
+                return;
+            }
             setResendMessage(res.message || "Novo código de 6 dígitos enviado para seu e-mail!");
         } catch (err) {
             setCodeError(err.response?.data?.error || "Erro ao reenviar código.");
@@ -138,12 +154,17 @@ export default function Login() {
                         <Lock className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
                         <span>Muitas tentativas incorretas. Acesso bloqueado por <strong>{cooldownSeconds}s</strong>.</span>
                     </div>
-                ) : error && (
+                ) : error ? (
                     <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg text-sm text-center flex items-center justify-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{error}</span>
                     </div>
-                )}
+                ) : !needsActivation && codeSuccess ? (
+                    <div className="mb-4 p-3 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg text-sm text-center flex items-center justify-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{codeSuccess}</span>
+                    </div>
+                ) : null}
 
                 {/* Caixa Interativa de Ativação Direta (quando a conta ainda não foi ativada) */}
                 {needsActivation ? (
