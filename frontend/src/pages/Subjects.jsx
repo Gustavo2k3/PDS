@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { getSubjects, createSubject, updateSubject, deleteSubject, toggleArchiveSubject } from "../api/api";
+import { getSubjects, createSubject, updateSubject, deleteSubject, toggleArchiveSubject, getCached } from "../api/api";
 import { Plus, Trash, Book, X, Archive, ArchiveRestore, Tag, Edit2 } from "lucide-react";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function Subjects() {
-  const [subjects, setSubjects] = useState([]);
+  const [subjects, setSubjects] = useState(() => getCached("subjects") || []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState(null);
   const [viewFilter, setViewFilter] = useState("active");
+  const [formError, setFormError] = useState("");
+  const [subjectToDelete, setSubjectToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState("");
 
   // Form state
   const [name, setName] = useState("");
@@ -29,6 +34,7 @@ export default function Subjects() {
 
   function handleOpenCreateModal() {
     setEditingSubject(null);
+    setFormError("");
     setName("");
     setDescription("");
     setColor("#4F46E5");
@@ -38,6 +44,7 @@ export default function Subjects() {
 
   function handleOpenEditModal(subject) {
     setEditingSubject(subject);
+    setFormError("");
     setName(subject.name || "");
     setDescription(subject.description || "");
     setColor(subject.color || "#4F46E5");
@@ -47,30 +54,43 @@ export default function Subjects() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!name.trim()) return;
+    setFormError("");
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
 
-    // Validação preventiva client-side (DEF-03 / DF09)
-    if (name.trim().length > 50) {
-      alert("O nome da matéria não pode exceder o limite de 50 caracteres (DEF-03).");
+    // Validação preventiva client-side (DEF-03 / DF09 / Duplicidade)
+    if (trimmedName.length > 50) {
+      setFormError("O nome da matéria não pode exceder o limite de 50 caracteres.");
       return;
     }
     if (description && description.length > 300) {
-      alert("A descrição da matéria não pode exceder o limite de 300 caracteres (DF09).");
+      setFormError("A descrição da matéria não pode exceder o limite de 300 caracteres.");
       return;
     }
     if (tags && tags.length > 100) {
-      alert("As tags/categorias da matéria não podem exceder o limite de 100 caracteres (DF09).");
+      setFormError("As tags/categorias da matéria não podem exceder o limite de 100 caracteres.");
+      return;
+    }
+
+    const isDuplicate = subjects.some(
+      (s) =>
+        s.name?.trim().toLowerCase() === trimmedName.toLowerCase() &&
+        (!editingSubject || s.id !== editingSubject.id)
+    );
+    if (isDuplicate) {
+      setFormError("Já existe uma matéria cadastrada com este nome.");
       return;
     }
 
     try {
       if (editingSubject) {
-        await updateSubject(editingSubject.id, { name: name.trim(), description, color, tags });
+        await updateSubject(editingSubject.id, { name: trimmedName, description, color, tags });
       } else {
-        await createSubject({ name: name.trim(), description, color, tags });
+        await createSubject({ name: trimmedName, description, color, tags });
       }
       setIsModalOpen(false);
       setEditingSubject(null);
+      setFormError("");
       setName("");
       setDescription("");
       setColor("#4F46E5");
@@ -78,20 +98,27 @@ export default function Subjects() {
       loadSubjects();
     } catch (err) {
       const errorMsg = err.response?.data?.error || (editingSubject ? "Erro ao atualizar matéria" : "Erro ao criar matéria");
-      alert(errorMsg);
+      setFormError(errorMsg);
     }
   }
 
-  async function handleDelete(id) {
-    if (!confirm("Tem certeza que deseja excluir esta matéria? Caso possua sessões registradas, ela será arquivada para preservar o histórico acadêmico (RN-003).")) return;
+  async function confirmDeleteSubject() {
+    if (!subjectToDelete) return;
+    setIsDeleting(true);
     try {
-      const res = await deleteSubject(id);
+      const res = await deleteSubject(subjectToDelete.id);
       if (res && res.archived) {
-        alert(res.message || "A matéria possui sessões registradas e foi automaticamente arquivada conforme regra RN-003.");
+        setFeedbackMessage(res.message || "A matéria possui sessões registradas e foi automaticamente arquivada conforme regra RN-003.");
+      } else {
+        setFeedbackMessage("");
       }
+      setSubjectToDelete(null);
       loadSubjects();
     } catch (err) {
-      alert("Erro ao excluir ou arquivar matéria");
+      setFeedbackMessage("Erro ao excluir ou arquivar matéria.");
+      setSubjectToDelete(null);
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -139,6 +166,15 @@ export default function Subjects() {
         </div>
       </div>
 
+      {feedbackMessage && (
+        <div className="bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-sm">
+          <span>{feedbackMessage}</span>
+          <button onClick={() => setFeedbackMessage("")} className="text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {displayedSubjects.length === 0 ? (
         <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
           <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-500 dark:text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -179,7 +215,7 @@ export default function Subjects() {
                       {s.is_archived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                     </button>
                     <button
-                      onClick={() => handleDelete(s.id)}
+                      onClick={() => setSubjectToDelete(s)}
                       className="text-gray-500 hover:text-red-600 dark:text-gray-300 dark:hover:text-red-400 transition-colors rounded-lg p-1.5 hover:bg-white dark:hover:bg-gray-600"
                       title="Excluir"
                     >
@@ -231,6 +267,11 @@ export default function Subjects() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError && (
+                <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-3 py-2.5 rounded-xl text-sm">
+                  {formError}
+                </div>
+              )}
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -305,6 +346,17 @@ export default function Subjects() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(subjectToDelete)}
+        title="Excluir Matéria"
+        message={`Tem certeza que deseja excluir a matéria "${subjectToDelete?.name || ""}"? Caso possua sessões registradas, ela será arquivada automaticamente para preservar seu histórico acadêmico (RN-003).`}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        loading={isDeleting}
+        onConfirm={confirmDeleteSubject}
+        onCancel={() => setSubjectToDelete(null)}
+      />
     </div>
   );
 }

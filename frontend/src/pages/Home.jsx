@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getDashboardStats, setGoal as apiSetGoal } from "../api/api";
+import { getDashboardStats, setGoal as apiSetGoal, getCached } from "../api/api";
 import { useAuth } from "../context/AuthContext";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { Clock, Target, AlertCircle, BookOpen, Edit2, Download } from "lucide-react";
@@ -8,8 +8,9 @@ import autoTable from "jspdf-autotable";
 
 export default function Home() {
   const { user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const initialStats = getCached("dashboard");
+  const [stats, setStats] = useState(initialStats);
+  const [loading, setLoading] = useState(!initialStats);
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
   const [newGoalHours, setNewGoalHours] = useState("");
   const [goalError, setGoalError] = useState("");
@@ -135,7 +136,7 @@ export default function Home() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Olá, {user?.name?.split(' ')[0]}! 👋</h1>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Olá, {user?.name?.split(' ')[0]}!</h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">Aqui está o resumo do seu progresso hoje.</p>
         </div>
         <button

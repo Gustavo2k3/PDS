@@ -23,6 +23,7 @@ api.interceptors.response.use(
                         error.config?.url?.includes("/users/verify-code") ||
                         error.config?.url?.includes("/users/resend-code");
     if (error.response && (error.response.status === 401 || error.response.status === 403) && !isAuthRoute) {
+      clearApiCache();
       localStorage.removeItem("user");
       if (window.location.pathname !== "/login") {
         window.location.href = "/login";
@@ -31,6 +32,36 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Cache em memória (Stale-While-Revalidate) isolado por usuário para navegação instantânea entre abas
+const apiCache = new Map();
+
+function getCacheScope() {
+  try {
+    const user = JSON.parse(localStorage.getItem("user"));
+    return user?.id || user?.email || "anon";
+  } catch {
+    return "anon";
+  }
+}
+
+export function getCached(key) {
+  return apiCache.get(`${getCacheScope()}:${key}`) ?? null;
+}
+
+function setCached(key, data) {
+  apiCache.set(`${getCacheScope()}:${key}`, data);
+  return data;
+}
+
+export function clearApiCache(...keys) {
+  if (keys.length === 0) {
+    apiCache.clear();
+    return;
+  }
+  const scope = getCacheScope();
+  keys.forEach((k) => apiCache.delete(`${scope}:${k}`));
+}
 
 export default api;
 
@@ -56,6 +87,7 @@ export const resendVerificationCode = async (email) => {
 };
 
 export const loginUser = async (credentials) => {
+  clearApiCache();
   const res = await api.post("/users/login", credentials);
   return res.data;
 };
@@ -73,58 +105,66 @@ export const resetPassword = async (token, newPassword) => {
 // -------- Subjects --------
 export const getSubjects = async () => {
   const res = await api.get("/subjects");
-  return res.data;
+  return setCached("subjects", res.data);
 };
 
 export const createSubject = async (subject) => {
   const res = await api.post("/subjects", subject);
+  clearApiCache("subjects", "dashboard");
   return res.data;
 };
 
 export const updateSubject = async (id, subject) => {
   const res = await api.put(`/subjects/${id}`, subject);
+  clearApiCache("subjects", "dashboard", "tasks", "sessions", "revisions");
   return res.data;
 };
 
 export const deleteSubject = async (id) => {
   const res = await api.delete(`/subjects/${id}`);
+  clearApiCache("subjects", "dashboard", "tasks", "sessions", "revisions");
   return res.data;
 };
 
 export const toggleArchiveSubject = async (id) => {
   const res = await api.patch(`/subjects/${id}/archive`);
+  clearApiCache("subjects", "dashboard");
   return res.data;
 };
 
 // -------- Tasks --------
 export const getTasks = async () => {
   const res = await api.get("/tasks");
-  return res.data;
+  return setCached("tasks", res.data);
 };
 
 export const createTask = async (task) => {
   const res = await api.post("/tasks", task);
+  clearApiCache("tasks");
   return res.data;
 };
 
 export const deleteTask = async (id) => {
   const res = await api.delete(`/tasks/${id}`);
+  clearApiCache("tasks");
   return res.data;
 };
 
 export const toggleTaskStatus = async (id) => {
   const res = await api.patch(`/tasks/${id}/toggle`);
+  clearApiCache("tasks");
   return res.data;
 };
 
 // -------- Study & Dashboard --------
 export const getSessions = async () => {
   const res = await api.get("/study/sessions");
-  return res.data;
+  return setCached("sessions", res.data);
 };
 
 export const logSession = async (sessionData) => {
   const res = await api.post("/study/sessions", sessionData);
+  clearApiCache("sessions", "revisions", "dashboard");
   return res.data;
 };
 
@@ -135,20 +175,22 @@ export const getGoal = async () => {
 
 export const setGoal = async (goalData) => {
   const res = await api.post("/study/goals", goalData);
+  clearApiCache("dashboard");
   return res.data;
 };
 
 export const getRevisions = async () => {
   const res = await api.get("/study/revisions");
-  return res.data;
+  return setCached("revisions", res.data);
 };
 
 export const completeRevision = async (id) => {
   const res = await api.patch(`/study/revisions/${id}/complete`);
+  clearApiCache("revisions", "dashboard");
   return res.data;
 };
 
 export const getDashboardStats = async () => {
   const res = await api.get("/study/dashboard");
-  return res.data;
+  return setCached("dashboard", res.data);
 };

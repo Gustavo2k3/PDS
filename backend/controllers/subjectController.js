@@ -27,12 +27,28 @@ exports.createSubject = (req, res) => {
     return res.status(400).json({ error: "As tags/categorias da matéria não podem exceder o limite de 100 caracteres." });
   }
 
-  db.run(
-    "INSERT INTO subjects (user_id, name, description, color, tags, is_archived) VALUES (?, ?, ?, ?, ?, 0)",
-    [userId, name.trim(), description ? String(description).trim() : '', color || '#4F46E5', tags ? String(tags).trim() : ''],
-    function (err) {
-      if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ id: this.lastID, userId, name: name.trim(), description: description ? String(description).trim() : '', color, tags: tags ? String(tags).trim() : '', is_archived: 0 });
+  const trimmedName = name.trim();
+  const cleanDescription = description ? String(description).trim() : '';
+  const cleanColor = color || '#4F46E5';
+  const cleanTags = tags ? String(tags).trim() : '';
+
+  db.get(
+    "SELECT id FROM subjects WHERE user_id = ? AND LOWER(TRIM(name)) = LOWER(?)",
+    [userId, trimmedName],
+    (dupErr, existing) => {
+      if (dupErr) return res.status(500).json({ error: dupErr.message });
+      if (existing) {
+        return res.status(409).json({ error: "Já existe uma matéria cadastrada com este nome." });
+      }
+
+      db.run(
+        "INSERT INTO subjects (user_id, name, description, color, tags, is_archived) VALUES (?, ?, ?, ?, ?, 0)",
+        [userId, trimmedName, cleanDescription, cleanColor, cleanTags],
+        function (err) {
+          if (err) return res.status(500).json({ error: err.message });
+          res.status(201).json({ id: this.lastID, userId, name: trimmedName, description: cleanDescription, color: cleanColor, tags: cleanTags, is_archived: 0 });
+        }
+      );
     }
   );
 };
@@ -57,13 +73,29 @@ exports.updateSubject = (req, res) => {
     return res.status(400).json({ error: "As tags/categorias da matéria não podem exceder o limite de 100 caracteres." });
   }
 
-  db.run(
-    "UPDATE subjects SET name = ?, description = ?, color = ?, tags = ? WHERE id = ? AND user_id = ?",
-    [name.trim(), description ? String(description).trim() : '', color || '#4F46E5', tags ? String(tags).trim() : '', id, userId],
-    function (err) {
-      if (err) return res.status(500).json({ error: err.message });
-      if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
-      res.json({ success: true, id, name: name.trim(), description: description ? String(description).trim() : '', color, tags: tags ? String(tags).trim() : '' });
+  const trimmedName = name.trim();
+  const cleanDescription = description ? String(description).trim() : '';
+  const cleanColor = color || '#4F46E5';
+  const cleanTags = tags ? String(tags).trim() : '';
+
+  db.get(
+    "SELECT id FROM subjects WHERE user_id = ? AND LOWER(TRIM(name)) = LOWER(?) AND id != ?",
+    [userId, trimmedName, id],
+    (dupErr, existing) => {
+      if (dupErr) return res.status(500).json({ error: dupErr.message });
+      if (existing) {
+        return res.status(409).json({ error: "Já existe outra matéria cadastrada com este nome." });
+      }
+
+      db.run(
+        "UPDATE subjects SET name = ?, description = ?, color = ?, tags = ? WHERE id = ? AND user_id = ?",
+        [trimmedName, cleanDescription, cleanColor, cleanTags, id, userId],
+        function (err) {
+          if (err) return res.status(500).json({ error: err.message });
+          if (this.changes === 0) return res.status(404).json({ error: "Matéria não encontrada." });
+          res.json({ success: true, id, name: trimmedName, description: cleanDescription, color: cleanColor, tags: cleanTags });
+        }
+      );
     }
   );
 };

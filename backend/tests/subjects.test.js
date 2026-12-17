@@ -213,4 +213,67 @@ test.describe('Suíte de Testes de Matérias: Limite de Caracteres (DEF-03)', ()
     assert.strictEqual(resTags.status, 400, 'Deveria retornar 400 para tags > 100 caracteres');
     assert.match(dataTags.error || '', /tag|100|caracteres/i);
   });
+
+  test('Duplicidade: Deve rejeitar criação ou edição de matéria com nome já existente para o mesmo usuário (HTTP 409)', async () => {
+    const res1 = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Algoritmos',
+        description: 'Primeira matéria',
+        color: '#4F46E5'
+      })
+    });
+    assert.strictEqual(res1.status, 201, 'Primeira criação deve ter sucesso');
+
+    const resDup = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: '  algoritmos  ',
+        description: 'Duplicada',
+        color: '#4F46E5'
+      })
+    });
+    const dataDup = await resDup.json();
+    assert.strictEqual(resDup.status, 409, 'Deveria retornar 409 ao duplicar nome de matéria');
+    assert.match(dataDup.error || '', /já existe|duplicad/i);
+
+    const res2 = await fetch(`${baseUrl}/subjects`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Redes de Computadores',
+        description: 'Segunda matéria',
+        color: '#10B981'
+      })
+    });
+    const data2 = await res2.json();
+    assert.strictEqual(res2.status, 201);
+
+    const resEditDup = await fetch(`${baseUrl}/subjects/${data2.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        name: 'Algoritmos',
+        description: 'Tentando renomear para nome duplicado',
+        color: '#10B981'
+      })
+    });
+    const dataEditDup = await resEditDup.json();
+    assert.strictEqual(resEditDup.status, 409, 'Deveria retornar 409 ao editar para nome já existente');
+    assert.match(dataEditDup.error || '', /já existe|duplicad/i);
+  });
 });

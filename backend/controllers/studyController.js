@@ -134,9 +134,8 @@ exports.completeRevision = (req, res) => {
 };
 
 // --- Dashboard Stats ---
-exports.getDashboardStats = (req, res) => {
+exports.getDashboardStats = async (req, res) => {
     const userId = req.user.id;
-    const stats = {};
 
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
@@ -151,35 +150,34 @@ exports.getDashboardStats = (req, res) => {
     monday.setHours(0, 0, 0, 0);
     const startOfWeekIso = monday.toISOString();
 
-    // 1. Total Lifetime Study Time
-    db.get("SELECT SUM(duration_minutes) as total_minutes FROM study_sessions WHERE user_id = ?", [userId], (err, row) => {
-        stats.total_minutes = row?.total_minutes ? Number(row.total_minutes) : 0;
+    const dbGet = (sql, params) =>
+        new Promise((resolve, reject) =>
+            db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)))
+        );
+    const dbAll = (sql, params) =>
+        new Promise((resolve, reject) =>
+            db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)))
+        );
 
-        // 2. Study in Current Week (DF06 / RF-008: apenas sessões da semana corrente)
-        db.get("SELECT SUM(duration_minutes) as weekly_minutes FROM study_sessions WHERE user_id = ? AND date >= ?", [userId, startOfWeekIso], (err, weekRow) => {
-            stats.weekly_minutes = weekRow ? Number(weekRow.weekly_minutes ?? weekRow.weeklyminutes ?? 0) : 0;
+    try {
+        const [totalRow, weekRow, subjectRows, goalRow, revRow, subRow] = await Promise.all([
+            dbGet("SELECT SUM(duration_minutes) as total_minutes FROM study_sessions WHERE user_id = ?", [userId]),
+            dbGet("SELECT SUM(duration_minutes) as weekly_minutes FROM study_sessions WHERE user_id = ? AND date >= ?", [userId, startOfWeekIso]),
+            dbAll("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId]),
+            dbGet("SELECT weekly_target_minutes FROM goals WHERE user_id = ?", [userId]),
+            dbGet("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false AND scheduled_date <= ?", [userId, todayIso]),
+            dbGet("SELECT COUNT(*) as count FROM subjects WHERE user_id = ? AND is_archived = 0", [userId]),
+        ]);
 
-            // 3. Study by Subject (para o gráfico e relatório)
-            db.all("SELECT subjects.name, SUM(study_sessions.duration_minutes) as minutes, subjects.color FROM study_sessions JOIN subjects ON study_sessions.subject_id = subjects.id WHERE study_sessions.user_id = ? GROUP BY subjects.name, subjects.color", [userId], (err, rows) => {
-                stats.by_subject = (rows || []).map(r => ({ ...r, minutes: Number(r.minutes) }));
-
-                // 4. Weekly Goal Progress
-                db.get("SELECT weekly_target_minutes FROM goals WHERE user_id = ?", [userId], (err, goalRow) => {
-                    stats.goal = goalRow?.weekly_target_minutes ? Number(goalRow.weekly_target_minutes) : 0;
-
-                    // 5. Pending Revisions Count (apenas com data <= hoje, conforme RF-007 / DEF-02)
-                    db.get("SELECT COUNT(*) as count FROM revisions WHERE user_id = ? AND completed = false AND scheduled_date <= ?", [userId, todayIso], (err, revRow) => {
-                        stats.pending_revisions = revRow ? Number(revRow.count ?? revRow.COUNT ?? 0) : 0;
-
-                        // 6. Active Subjects Count (contagem real de matérias ativas não arquivadas, conforme RF-008)
-                        db.get("SELECT COUNT(*) as count FROM subjects WHERE user_id = ? AND is_archived = 0", [userId], (err, subRow) => {
-                            stats.active_subjects = subRow ? Number(subRow.count ?? subRow.COUNT ?? 0) : 0;
-
-                            res.json(stats);
-                        });
-                    });
-                });
-            });
+        res.json({
+            total_minutes: totalRow?.total_minutes ? Number(totalRow.total_minutes) : 0,
+            weekly_minutes: weekRow ? Number(weekRow.weekly_minutes ?? weekRow.weeklyminutes ?? 0) : 0,
+            by_subject: (subjectRows || []).map(r => ({ ...r, minutes: Number(r.minutes) })),
+            goal: goalRow?.weekly_target_minutes ? Number(goalRow.weekly_target_minutes) : 0,
+            pending_revisions: revRow ? Number(revRow.count ?? revRow.COUNT ?? 0) : 0,
+            active_subjects: subRow ? Number(subRow.count ?? subRow.COUNT ?? 0) : 0,
         });
-    });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
 };

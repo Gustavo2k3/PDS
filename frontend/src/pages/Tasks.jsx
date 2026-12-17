@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { getTasks, createTask, deleteTask, toggleTaskStatus, getSubjects } from "../api/api";
+import { getTasks, createTask, deleteTask, toggleTaskStatus, getSubjects, getCached } from "../api/api";
 import { Plus, Trash, CheckCircle, Circle, Calendar, X, Clock, AlertCircle, Play } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useTimer } from "../context/TimerContext";
 import { useNavigate } from "react-router-dom";
+import ConfirmModal from "../components/ConfirmModal";
 
 export default function Tasks() {
-  const [tasks, setTasks] = useState([]);
-  const [subjects, setSubjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedTasks = getCached("tasks");
+  const cachedSubjects = getCached("subjects");
+  const [tasks, setTasks] = useState(() => (Array.isArray(cachedTasks) ? cachedTasks : []));
+  const [subjects, setSubjects] = useState(() => (Array.isArray(cachedSubjects) ? cachedSubjects.filter(s => !s.is_archived) : []));
+  const [loading, setLoading] = useState(!cachedTasks);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filter, setFilter] = useState("all"); // all, pending, completed
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { startTimerForTask } = useTimer();
   const navigate = useNavigate();
 
@@ -81,10 +86,19 @@ export default function Tasks() {
     loadData();
   }
 
-  async function handleDelete(id) {
-    if (!confirm("Excluir tarefa?")) return;
-    await deleteTask(id);
-    loadData();
+  async function confirmDeleteTask() {
+    if (!taskToDelete) return;
+    setIsDeleting(true);
+    try {
+      await deleteTask(taskToDelete.id);
+      setTaskToDelete(null);
+      loadData();
+    } catch (err) {
+      console.error(err);
+      setTaskToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   const filteredTasks = tasks.filter(t => {
@@ -199,7 +213,7 @@ export default function Tasks() {
                      <Play className="w-5 h-5 fill-current" />
                    </button>
                 )}
-                <button onClick={() => handleDelete(task.id)} className="text-gray-300 dark:text-gray-600 hover:text-red-500 p-2 rounded-lg transition-colors">
+                <button onClick={() => setTaskToDelete(task)} className="text-gray-300 dark:text-gray-600 hover:text-red-500 p-2 rounded-lg transition-colors" title="Excluir tarefa">
                   <Trash className="w-5 h-5" />
                 </button>
               </div>
@@ -317,6 +331,17 @@ export default function Tasks() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(taskToDelete)}
+        title="Excluir Tarefa"
+        message={`Tem certeza que deseja excluir a tarefa "${taskToDelete?.title || ""}"? Esta ação não poderá ser desfeita.`}
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        loading={isDeleting}
+        onConfirm={confirmDeleteTask}
+        onCancel={() => setTaskToDelete(null)}
+      />
     </div>
   );
 }

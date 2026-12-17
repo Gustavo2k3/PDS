@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
-import { getSessions, logSession, getSubjects, getRevisions, completeRevision, toggleTaskStatus } from "../api/api";
+import { getSessions, logSession, getSubjects, getRevisions, completeRevision, toggleTaskStatus, getCached } from "../api/api";
 import { Play, Pause, Square, Save, RotateCw, Check, Clock, Link as LinkIcon } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useTimer } from "../context/TimerContext";
 
 export default function Sessions() {
-    const [sessions, setSessions] = useState([]);
-    const [revisions, setRevisions] = useState([]);
-    const [subjects, setSubjects] = useState([]);
+    const [sessions, setSessions] = useState(() => getCached("sessions") || []);
+    const [revisions, setRevisions] = useState(() => {
+        const cached = getCached("revisions") || [];
+        const todayEnd = new Date();
+        todayEnd.setHours(23, 59, 59, 999);
+        return cached.filter(r => !r.completed && new Date(r.scheduled_date) <= todayEnd);
+    });
+    const [subjects, setSubjects] = useState(() => (getCached("subjects") || []).filter(s => !s.is_archived));
 
     // Timer State (Global)
     const { seconds, isTimerRunning, isCountdown, linkedTask, toggleTimer, resetTimer, stopTimer } = useTimer();
