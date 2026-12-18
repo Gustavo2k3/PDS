@@ -6,3 +6,22 @@ dist
 coverage
 __pycache__/
 *.pyc
+
+# Documentos locais e baterias de testes (mantidos apenas localmente)
+1ª Versão do Artigo Científico do PDS/
+3ª Versão do Artigo Científico do PDS/
+Bateria de testes/
+Bateria de testes 2/
+Bateria de testes 3/
+Bateria de testes 4/
+Bateria de testes 5/
+Bateria de testes 6/
+Bateria de testes 7/
+Doc StudyTrack/
+Doc terceiros/
+Elaboração da Especificação de Requisitos/
+Relatorio de testes StudyTrack/
+O que estudar/
+Proposta de Pesquisa/
+slide studytrack/
+video e artigo/
